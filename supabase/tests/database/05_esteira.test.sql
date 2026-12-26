@@ -84,8 +84,11 @@ select throws_ok($$
 $$, 'P0001', 'column_not_in_board', 'B não liga checklist a uma coluna de A');
 reset role;
 
-select is((select count(*)::int from public.boards where auto_flow), 0, 'B não liga a esteira de A');
-select is((select count(*)::int from public.checklists where column_id is not null), 0,
+-- Só os dados de A: no banco de verdade, a esteira de alguém pode estar ligada.
+select is((select count(*)::int from public.boards where auto_flow and user_id = '11111111-1111-4111-8111-111111111111'), 0,
+  'B não liga a esteira de A');
+select is((select count(*)::int from public.checklists
+  where column_id is not null and user_id = '11111111-1111-4111-8111-111111111111'), 0,
   'B não liga os checklists de A');
 
 -- Daqui em diante, o dono -------------------------------------------------------
@@ -140,9 +143,9 @@ select results_eq(
   $$ values ('vizinho'::text, 0), ('card', 1) $$, 'o card entra no fim da coluna');
 
 -- Passo que não é o da coluna atual
-select pg_temp.marcar('a2', false);
-select pg_temp.marcar('a2');
+select pg_temp.marcar('t1');
 select is(pg_temp.coluna(), 'Dois', 'RN11: completar o passo de outra coluna não move o card');
+select pg_temp.marcar('t1', false);
 
 -- RN13: a última coluna é só à mão
 select pg_temp.marcar('d1');

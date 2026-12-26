@@ -15,7 +15,7 @@ A página inicial é pública e apresenta o projeto. O app em si tem uma única 
 - **Cards** com título, descrição, prioridade, prazo e conclusão. O texto é salvo sozinho.
 - **Mover cards** arrastando com o mouse, pelo teclado ou pelo menu "Mover para".
 - **Checklists** com progresso, vários itens de uma vez e cópia entre cards.
-- **Esteira automática**, opcional por quadro: cada checklist pertence a um passo (Passo 1 é a 1ª coluna) e, com o passo completo, o card avança sozinho até antes da última coluna.
+- **Esteira automática**, opcional por quadro: cada checklist pertence a um passo (Passo 1 é a 1ª coluna) e, com o passo completo, o card avança sozinho até antes da última coluna. Se um item do passo for desmarcado, o card volta.
 - **Imagens** PNG, JPG ou WEBP de até 10 MB, guardadas em um bucket privado e abertas por link temporário.
 - **Comentários** com data e hora.
 - **Arquivo** para restaurar quadros e cards. Só o que está arquivado pode ser apagado de vez.

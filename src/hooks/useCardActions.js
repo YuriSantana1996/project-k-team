@@ -150,7 +150,7 @@ export function useCardActions({ boardId, columns: serverColumns, onLostFocus })
     showToast({ kind: "success", message: `Card "${card.title}" restaurado.` });
   }
 
-  // Marcar um item pode fazer a esteira mover o card. Chame antes de enviar a marcação; a
+  // Marcar ou desmarcar um item pode fazer a esteira mover o card. Chame antes de enviar; a
   // função devolvida recebe a coluna em que o card ficou, ou nada, se não deu para saber.
   // Por quê guardar por card: quem marca dois itens seguidos recebe duas respostas com a
   // coluna nova, e o aviso deve sair uma vez só.
@@ -163,9 +163,11 @@ export function useCardActions({ boardId, columns: serverColumns, onLostFocus })
     return (columnId) => {
       flow.waiting -= 1;
       if (flow.waiting === 0) flows.current.delete(cardId);
-      const target = columns.find((column) => column.id === columnId);
+      const indexOf = (id) => columns.findIndex((column) => column.id === id);
+      const target = columns[indexOf(columnId)];
       if (!from || !target || columnId === flow.columnId) return;
 
+      const verb = indexOf(columnId) < indexOf(flow.columnId) ? "devolveu" : "levou";
       onLostFocus(cardId, flow.columnId);
       flow.columnId = columnId;
       const change = { type: "move", cardId, columnId };
@@ -179,7 +181,7 @@ export function useCardActions({ boardId, columns: serverColumns, onLostFocus })
       }));
       showToast({
         kind: "success",
-        message: `A esteira levou o card "${from.card.title}" para ${target.name}.`,
+        message: `A esteira ${verb} o card "${from.card.title}" para ${target.name}.`,
       });
     };
   }

@@ -290,10 +290,12 @@ describe("alterar", () => {
     expect(revalidatePath).toHaveBeenCalledWith(PATH);
   });
 
-  it("desmarca sem ler a coluna: desmarcar nunca move o card (RN15)", async () => {
-    expect(await run("setItemDone", { done: false })).toEqual({ ok: true });
+  it("desmarca e também diz em que coluna o card ficou (RN19)", async () => {
+    const read = fakeQuery({ data: { cards: { column_id: COLUMN } }, error: null });
+    supabase.from.mockReturnValueOnce(query).mockReturnValueOnce(read);
+
+    expect(await run("setItemDone", { done: false })).toEqual({ ok: true, columnId: COLUMN });
     expect(query.update).toHaveBeenCalledWith({ done_at: null });
-    expect(supabase.from).toHaveBeenCalledTimes(1);
     expect(revalidatePath).toHaveBeenCalledWith(PATH);
   });
 

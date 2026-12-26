@@ -697,6 +697,20 @@ describe("esteira", () => {
     await waitFor(() => expect(screen.queryByText(MOVED)).not.toBeInTheDocument());
   });
 
+  it("desmarcar pode devolver o card, e o aviso diz isso", async () => {
+    actions.setItemDone.mockResolvedValue({ ok: true, columnId: "c1" });
+    const [first, second, third] = COLUMNS;
+    const advanced = [{ ...first, cards: [] }, { ...second, cards: [card] }, third];
+    await openFlow(undefined, flowBoard(advanced));
+    await user.click(screen.getByRole("checkbox", { name: "Testar" }));
+
+    expect(
+      await screen.findByText('A esteira devolveu o card "Pix" para Documentações.'),
+    ).toBeInTheDocument();
+    expect(column("Documentações")).toHaveTextContent("Pix");
+    expect(column("Banco Dev")).not.toHaveTextContent("Pix");
+  });
+
   it("sem mudança de coluna, não avisa", async () => {
     actions.setItemDone.mockResolvedValue({ ok: true, columnId: "c1" });
     await openFlow();

@@ -369,7 +369,7 @@ async function readCardColumn(supabase, checklistId) {
 }
 
 // Recebe o valor final (done), e não "inverter": repetir o pedido dá o mesmo resultado.
-// Marcar pode fazer a esteira mover o card: columnId diz onde ele ficou.
+// A esteira pode avançar o card ao marcar e devolvê-lo ao desmarcar: columnId diz onde ele ficou.
 export async function setItemDone(input) {
   return perform(
     itemDoneSchema,
@@ -387,9 +387,8 @@ export async function setItemDone(input) {
       if (!result.ok) return result;
 
       refreshBoard(boardId);
-      if (!done) return result;
       // Por quê outra consulta: a resposta da gravação é montada antes de a esteira agir e
-      // traria a coluna antiga. Se esta leitura falhar, a marcação continua valendo.
+      // traria a coluna antiga. Se esta leitura falhar, a gravação continua valendo.
       return { ok: true, columnId: await readCardColumn(supabase, checklistId) };
     },
   );

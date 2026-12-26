@@ -1,5 +1,6 @@
 -- Desfaz a migration 20261226120000_esteira.sql. Não roda sozinho: para usar, copie para uma
 -- migration nova (npm run db:new) e volte antes o app para a versão sem a esteira.
+-- Antes, desfaça a 20261226180000_esteira_volta.sql, que depende desta.
 -- Perde a configuração da esteira e a ligação dos checklists. Cards e checklists ficam.
 
 drop trigger checklist_items_advance on public.checklist_items;
