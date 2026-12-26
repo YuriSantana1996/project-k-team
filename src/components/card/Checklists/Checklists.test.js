@@ -9,6 +9,7 @@ const actions = vi.hoisted(() =>
       "copyChecklists",
       "createChecklist",
       "renameChecklist",
+      "setChecklistColumn",
       "deleteChecklist",
       "createItem",
       "createItems",
@@ -360,6 +361,7 @@ describe("checklists", () => {
       cardId: "k1",
       checklistId: expect.stringMatching(UUID),
       title: "Antes",
+      columnId: null,
     });
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Adicionar item em Antes" })).toHaveFocus(),
@@ -531,4 +533,188 @@ it("Mostrar troca a parte no computador e devolve o foco ao botão", async () =>
 
   const button = await screen.findByRole("button", { name: "Mostrar: Checklists" });
   await waitFor(() => expect(button).toHaveFocus());
+});
+
+describe("esteira", () => {
+  const COLUMNS = [
+    { id: "c1", name: "Documentações", totalCards: 1, cards: [card] },
+    { id: "c2", name: "Banco Dev", totalCards: 0, cards: [] },
+    { id: "c3", name: "Em Produção", totalCards: 0, cards: [] },
+  ];
+  const flowBoard = (columns = COLUMNS) => ({ ...board, autoFlow: true, columns });
+  const openFlow = async (list = { ...LIST, columnId: "c1" }, data = flowBoard()) => {
+    mockCardParts([list]);
+    const view = render(<Board board={data} />);
+    await screen.findByRole("checkbox", { name: "Testar" });
+    return view;
+  };
+  const column = (name) =>
+    screen.getByRole("region", { name: new RegExp(`: ${name}$`), hidden: true });
+  const MOVED = 'A esteira levou o card "Pix" para Banco Dev.';
+
+  it("mostra o passo do checklist, e quando ele não conta para a esteira", async () => {
+    const { unmount } = await openFlow();
+    expect(screen.getByRole("heading", { name: "Passo 1 Publicar" })).toBeInTheDocument();
+    expect(part()).not.toHaveTextContent("Documentações");
+    unmount();
+
+    await openFlow({ ...LIST, columnId: null });
+    expect(part()).toHaveTextContent("Sem passo: não conta para a esteira");
+  });
+
+  it("com a esteira desligada, checklist sem passo não mostra nada a mais", async () => {
+    await openFlow({ ...LIST, columnId: null }, { ...flowBoard(), autoFlow: false });
+    expect(part()).not.toHaveTextContent("Sem passo");
+    expect(screen.queryByRole("button", { name: "Distribuir pelos passos" })).toBeNull();
+  });
+
+  it("escolhe o passo pelo menu e devolve o foco a ele", async () => {
+    await openFlow();
+    await listMenu("Escolher passo");
+    const dialog = within(await screen.findByRole("dialog", { name: "Escolher passo" }));
+    expect(dialog.getByRole("radio", { name: "Passo 1" })).toBeChecked();
+    // A última coluna fica fora: a esteira para antes dela.
+    expect(dialog.queryByRole("radio", { name: "Passo 3" })).not.toBeInTheDocument();
+
+    await user.click(dialog.getByRole("radio", { name: "Passo 2" }));
+    await user.click(dialog.getByRole("button", { name: "Salvar passo" }));
+
+    await waitFor(() => expect(part()).toHaveTextContent("Passo 2"));
+    expect(actions.setChecklistColumn).toHaveBeenCalledWith({ ...IDS, columnId: "c2" });
+    expect(screen.getByRole("button", { name: "Menu do checklist Publicar" })).toHaveFocus();
+  });
+
+  it("tira o passo com Nenhum", async () => {
+    await openFlow();
+    await listMenu("Escolher passo");
+    await user.click(await screen.findByRole("radio", { name: "Nenhum" }));
+    await user.click(screen.getByRole("button", { name: "Salvar passo" }));
+
+    await waitFor(() => expect(part()).toHaveTextContent("Sem passo"));
+    expect(actions.setChecklistColumn).toHaveBeenCalledWith({ ...IDS, columnId: null });
+  });
+
+  it("se falhar, mantém a janela, a escolha e o passo anterior", async () => {
+    actions.setChecklistColumn.mockResolvedValue(REFUSED);
+    await openFlow();
+    await listMenu("Escolher passo");
+    await user.click(await screen.findByRole("radio", { name: "Passo 2" }));
+    await user.click(screen.getByRole("button", { name: "Salvar passo" }));
+
+    expect(await screen.findByText(REFUSED.error)).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Passo 2" })).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(part()).toHaveTextContent("Passo 1");
+  });
+
+  it("checklist novo recebe o próximo passo, e o título é opcional", async () => {
+    actions.createChecklist.mockResolvedValue({ ok: true, position: 1 });
+    await openFlow();
+    await user.click(screen.getByRole("button", { name: "Adicionar checklist" }));
+    await user.click(await screen.findByRole("button", { name: "Criar checklist" }));
+
+    expect(await screen.findByRole("region", { name: "Passo 2" })).toBeInTheDocument();
+    expect(actions.createChecklist).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Passo 2", columnId: "c2" }),
+    );
+  });
+
+  it("distribui os sem passo na ordem, sem mexer no que foi escolhido", async () => {
+    const lists = ["l1", "l2", "l3"].map((id, position) => ({
+      ...LIST,
+      id,
+      position,
+      title: `Lista ${id}`,
+      items: [],
+      columnId: position === 0 ? "c1" : null,
+    }));
+    mockCardParts(lists);
+    render(<Board board={flowBoard()} />);
+    await user.click(await screen.findByRole("button", { name: "Distribuir pelos passos" }));
+
+    expect(await screen.findByText("1 checklist recebeu passo.")).toBeInTheDocument();
+    expect(actions.setChecklistColumn.mock.calls).toEqual([
+      [{ boardId: "b1", checklistId: "l2", columnId: "c2" }],
+    ]);
+    expect(screen.getByRole("heading", { name: "Passo 2 Lista l2" })).toBeInTheDocument();
+    // Não sobrou passo para o terceiro: o botão sai e o foco vai para o vizinho.
+    expect(screen.queryByRole("button", { name: "Distribuir pelos passos" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Adicionar checklist" })).toHaveFocus();
+  });
+
+  it("se a distribuição falhar no meio, repetir continua de onde parou", async () => {
+    actions.setChecklistColumn.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce(REFUSED);
+    mockCardParts([
+      { ...LIST, columnId: null },
+      { ...LIST, id: "l2", position: 1, items: [], columnId: null },
+    ]);
+    render(<Board board={flowBoard()} />);
+    await user.click(await screen.findByRole("button", { name: "Distribuir pelos passos" }));
+    await screen.findByText(/Nem todos os checklists receberam passo/);
+
+    await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    await screen.findByText("1 checklist recebeu passo.");
+    expect(actions.setChecklistColumn.mock.calls.map(([{ checklistId }]) => checklistId)).toEqual([
+      "l1",
+      "l2",
+      "l2",
+    ]);
+  });
+
+  it("o card que andou muda de coluna, avisa e não perde o texto digitado", async () => {
+    actions.setItemDone.mockResolvedValue({ ok: true, columnId: "c2" });
+    const { rerender } = await openFlow();
+    const comment = screen.getByLabelText("Novo comentário");
+    await user.type(comment, "Falta o boleto");
+    await user.click(screen.getByRole("checkbox", { name: "Revisar" }));
+
+    const notice = await screen.findByText(MOVED);
+    expect(notice.closest('[role="status"]')).toBeInTheDocument();
+    expect(column("Banco Dev")).toHaveTextContent("Pix");
+    expect(column("Documentações")).not.toHaveTextContent("Pix");
+
+    // Chegam os dados do servidor: nada pisca nem se perde.
+    const [first, second, third] = COLUMNS;
+    const moved = [{ ...first, cards: [] }, { ...second, cards: [card] }, third];
+    rerender(<Board board={flowBoard(moved)} />);
+    expect(column("Banco Dev")).toHaveTextContent("Pix");
+    expect(comment).toHaveValue("Falta o boleto");
+    expect(comment).toBeInTheDocument();
+  });
+
+  it("duas marcações seguidas avisam uma vez só", async () => {
+    const answers = [];
+    actions.setItemDone.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+    const items = LIST.items.map((item) => ({ ...item, done: false }));
+    await openFlow({ ...LIST, columnId: "c1", items });
+    await user.click(screen.getByRole("checkbox", { name: "Testar" }));
+    await user.click(screen.getByRole("checkbox", { name: "Revisar" }));
+
+    answers[0]({ ok: true, columnId: "c2" });
+    await screen.findByText(MOVED);
+    await user.click(screen.getByRole("button", { name: "Fechar aviso" }));
+    answers[1]({ ok: true, columnId: "c2" });
+    await waitFor(() => expect(screen.queryByText(MOVED)).not.toBeInTheDocument());
+  });
+
+  it("sem mudança de coluna, não avisa", async () => {
+    actions.setItemDone.mockResolvedValue({ ok: true, columnId: "c1" });
+    await openFlow();
+    await user.click(screen.getByRole("checkbox", { name: "Revisar" }));
+    await waitFor(() => expect(actions.setItemDone).toHaveBeenCalled());
+    expect(screen.queryByText(/A esteira levou/)).not.toBeInTheDocument();
+  });
+
+  it("fechou o card antes da resposta: o aviso sai no quadro e o foco segue o card", async () => {
+    let answer;
+    actions.setItemDone.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await openFlow();
+    await user.click(screen.getByRole("checkbox", { name: "Revisar" }));
+    await user.click(screen.getByRole("button", { name: "Fechar card" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    answer({ ok: true, columnId: "c2" });
+    await screen.findByText(MOVED);
+    expect(column("Banco Dev")).toContainElement(document.activeElement);
+  });
 });

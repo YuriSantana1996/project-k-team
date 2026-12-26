@@ -5,11 +5,13 @@ import Button from "@/components/ui/Button/Button";
 import { DialogClose } from "@/components/ui/Dialog/Dialog";
 import TextField from "@/components/ui/TextField/TextField";
 import { CHECKLIST_TITLE_MAX } from "@/lib/checklists";
+import { stepLabel } from "@/lib/steps";
 import styles from "./ChecklistForm.module.css";
 
 // Título do checklist, para criar ou renomear. Fica dentro de um Dialog, que só fecha
 // depois da resposta: se falhar, o texto continua aqui.
-export default function ChecklistForm({ initial = "", submitLabel, onSubmit }) {
+// step: passo do checklist. Com ele, o título é opcional: fica só "Passo 1".
+export default function ChecklistForm({ initial = "", step, submitLabel, onSubmit }) {
   const [title, setTitle] = useState(initial);
   const [error, setError] = useState(null);
   const [pending, setPending] = useState(false);
@@ -17,7 +19,7 @@ export default function ChecklistForm({ initial = "", submitLabel, onSubmit }) {
   async function submit(event) {
     event.preventDefault();
     if (pending) return;
-    const text = title.trim();
+    const text = title.trim() || (step ? stepLabel(step) : "");
     if (!text) {
       setError("Digite o título do checklist");
       return;
@@ -34,6 +36,7 @@ export default function ChecklistForm({ initial = "", submitLabel, onSubmit }) {
       <TextField
         label="Título do checklist"
         placeholder="Ex: Antes de publicar"
+        hint={step ? `Sem título, aparece só "${stepLabel(step)}".` : undefined}
         autoComplete="off"
         maxLength={CHECKLIST_TITLE_MAX}
         value={title}

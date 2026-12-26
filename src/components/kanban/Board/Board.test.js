@@ -37,6 +37,7 @@ const BOARD = {
   id: "b1",
   name: "Loja de cursos",
   context: "venda",
+  autoFlow: true,
   columns: [
     { id: "c1", name: "Em Produção", totalCards: 3, cards: [card("k1", "Pix"), card("k2", "Boleto")] },
     { id: "c2", name: "Banco Dev", totalCards: 0, cards: [] },
@@ -68,6 +69,9 @@ it("mostra o topo, as colunas com contagem e os cards", () => {
   expect(screen.getByRole("heading", { level: 1, name: "Loja de cursos" })).toBeInTheDocument();
   expect(screen.getByText("Venda")).toBeInTheDocument();
   expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+  expect(screen.getByRole("switch", { name: "Esteira" })).toHaveAccessibleDescription(
+    "Para antes de: Documentações",
+  );
 
   const gallery = screen.getByRole("region", { name: "Colunas do quadro, deslize para o lado" });
   expect(gallery).toHaveAttribute("tabindex", "0");
@@ -93,6 +97,7 @@ it("sem colunas, explica e oferece adicionar a primeira", () => {
 
   expect(screen.getByRole("heading", { name: "Nenhuma coluna ainda" })).toBeInTheDocument();
   expect(screen.getAllByRole("button", { name: "Adicionar coluna" })).toHaveLength(1);
+  expect(screen.queryByRole("switch")).not.toBeInTheDocument();
 });
 
 it("adiciona coluna e rola até a nova quando ela chega", async () => {

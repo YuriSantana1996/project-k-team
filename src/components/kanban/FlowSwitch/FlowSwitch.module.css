@@ -1,0 +1,104 @@
+/* No celular ocupa uma linha só dele, com o interruptor à direita. */
+.flow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--target);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.flow:hover {
+  background: var(--surface-subtle);
+}
+
+.flow:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.flow[aria-disabled="true"] {
+  color: var(--text-muted);
+  cursor: progress;
+}
+
+.text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: var(--font-size-small);
+  line-height: 1.4286;
+}
+
+.label {
+  font-weight: var(--weight-strong);
+}
+
+.hint {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--font-size-caption);
+  line-height: 1.3333;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 24px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--neutral-soft);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.flow[aria-checked="true"] .track {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.flow[aria-checked="true"] .track::after {
+  background: var(--on-primary);
+  transform: translateX(20px);
+}
+
+.flow[aria-busy] .track {
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .track::after {
+    transition: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .flow {
+    width: auto;
+    max-width: 280px;
+  }
+}

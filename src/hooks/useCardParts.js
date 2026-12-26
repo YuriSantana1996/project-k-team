@@ -10,6 +10,7 @@ import {
   deleteItem,
   renameChecklist,
   restoreItem,
+  setChecklistColumn,
   setItemDone,
   updateItem,
 } from "@/actions/checklists";
@@ -49,7 +50,8 @@ function createDrafts() {
 // Checklists, imagens e comentários do card aberto (cardId; sem card, null). Vive no quadro, e não
 // na janela do card: o "Desfazer" de um item e os rascunhos continuam valendo se o card
 // for fechado e aberto de novo.
-export function useCardParts({ boardId, cardId }) {
+// watchFlow: de useCardActions, para acompanhar o card que a esteira mover.
+export function useCardParts({ boardId, cardId, watchFlow }) {
   const showToast = useToast();
   const [parts, setParts] = useState(null);
   const [attempt, setAttempt] = useState(0);
@@ -123,11 +125,13 @@ export function useCardParts({ boardId, cardId }) {
     });
   }
 
-  async function addChecklist(checklistId, title) {
-    const result = await callAction(createChecklist, { boardId, cardId, checklistId, title });
+  async function addChecklist(checklistId, title, columnId) {
+    const input = { boardId, cardId, checklistId, title, columnId };
+    const result = await callAction(createChecklist, input);
     if (result.ok) {
       const { position } = result;
-      change((list) => putInOrder(list, { id: checklistId, title, position, items: [] }));
+      const created = { id: checklistId, title, position, columnId, items: [] };
+      change((list) => putInOrder(list, created));
     }
     return result;
   }
@@ -161,6 +165,34 @@ export function useCardParts({ boardId, cardId }) {
     const result = await callAction(renameChecklist, { boardId, checklistId, title });
     if (result.ok) change((list) => patchById(list, checklistId, { title }));
     return result;
+  }
+
+  // columnId: coluna do passo. null: o checklist deixa de contar para a esteira.
+  async function setColumn(checklistId, columnId) {
+    const result = await callAction(setChecklistColumn, { boardId, checklistId, columnId });
+    if (result.ok) change((list) => patchById(list, checklistId, { columnId }));
+    return result;
+  }
+
+  // links: de planSteps. Um por vez: se falhar no meio, os já gravados ficam, e repetir
+  // continua de onde parou.
+  async function distributeSteps(links) {
+    for (const [index, { checklistId, columnId }] of links.entries()) {
+      const result = await setColumn(checklistId, columnId);
+      if (!result.ok) {
+        showError("Nem todos os checklists receberam passo.", result, () =>
+          distributeSteps(links.slice(index)),
+        );
+        return;
+      }
+    }
+    showToast({
+      kind: "success",
+      message:
+        links.length === 1
+          ? "1 checklist recebeu passo."
+          : `${links.length} checklists receberam passo.`,
+    });
   }
 
   // Sem volta: só some da tela depois da resposta.
@@ -214,7 +246,9 @@ export function useCardParts({ boardId, cardId }) {
       changeItems(checklistId, (items) => patchById(items, item.id, { done: value }));
     mark(done);
 
+    const cardStayedIn = watchFlow(cardId);
     const result = await callAction(setItemDone, { boardId, checklistId, itemId: item.id, done });
+    cardStayedIn(result.columnId);
     if (result.ok) confirmed.current.set(item.id, done);
     // A pessoa já clicou de novo: quem manda na tela é o clique mais novo.
     if (latest.current.get(item.id) !== mine || result.ok) return;
@@ -329,6 +363,8 @@ export function useCardParts({ boardId, cardId }) {
     readSources,
     copyFrom,
     rename,
+    setColumn,
+    distributeSteps,
     removeChecklist,
     addItem,
     addItems,

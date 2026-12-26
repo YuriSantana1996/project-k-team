@@ -7,8 +7,10 @@ import Dialog from "@/components/ui/Dialog/Dialog";
 import Skeleton from "@/components/ui/Skeleton/Skeleton";
 import { CopyIcon, PlusIcon } from "@/components/ui/icons";
 import { createRetryId } from "@/lib/ids";
+import { checklistName, nextStepColumn, planSteps, stepCount, stepOf, visibleTitle } from "@/lib/steps";
 import Checklist from "../Checklist/Checklist";
 import ChecklistForm from "../ChecklistForm/ChecklistForm";
+import ChecklistStepForm from "../ChecklistStepForm/ChecklistStepForm";
 import CopyChecklists from "../CopyChecklists/CopyChecklists";
 import PartFailure from "../PartFailure/PartFailure";
 import styles from "./Checklists.module.css";
@@ -20,15 +22,24 @@ function deleteWarning({ items }) {
 }
 
 // Parte "Checklists" do card. parts: o que useCardParts devolve.
-export default function Checklists({ parts }) {
-  // { kind: "create" | "copy" | "rename" | "delete", checklist? }
+export default function Checklists({ parts, columns, autoFlow }) {
+  // { kind: "create" | "copy" | "rename" | "step" | "delete", checklist? }
   const [dialog, setDialog] = useState(null);
   const [deleting, setDeleting] = useState({ pending: false, error: null });
+  const [distributing, setDistributing] = useState(false);
   const [retryId] = useState(createRetryId);
   const rootRef = useRef(null);
   const addRef = useRef(null);
   // Quem recebe o foco quando a janela fechar. Sem ninguém, "Adicionar checklist".
   const focusTarget = useRef(null);
+
+  const stepOfList = (checklist) => stepOf(columns, checklist.columnId);
+  const links = planSteps(columns, parts.checklists);
+  const newColumnId = nextStepColumn(columns, parts.checklists);
+  // Passo do checklist da janela aberta: o dele ou, se é novo, o que vai receber.
+  const dialogStep = dialog?.checklist
+    ? stepOfList(dialog.checklist)
+    : stepOf(columns, newColumnId);
 
   const menuOf = (id) => `[data-checklist-id="${id}"] [data-checklist-menu] button`;
 
@@ -46,7 +57,7 @@ export default function Checklists({ parts }) {
 
   async function create(title) {
     const id = retryId.idFor(title);
-    const result = await parts.addChecklist(id, title);
+    const result = await parts.addChecklist(id, title, newColumnId);
     if (result.ok) {
       retryId.reset();
       // O próximo passo natural é pôr itens nele.
@@ -72,6 +83,22 @@ export default function Checklists({ parts }) {
     const result = title === old ? { ok: true } : await parts.rename(id, title);
     if (result.ok) setDialog(null);
     return result;
+  }
+
+  async function setColumn(columnId) {
+    const { id, columnId: old } = dialog.checklist;
+    const result = columnId === old ? { ok: true } : await parts.setColumn(id, columnId);
+    if (result.ok) setDialog(null);
+    return result;
+  }
+
+  // O botão some quando todos têm passo: o foco vai para "Adicionar checklist".
+  async function distribute() {
+    if (distributing) return;
+    setDistributing(true);
+    await parts.distributeSteps(links);
+    setDistributing(false);
+    addRef.current?.focus();
   }
 
   async function remove() {
@@ -112,6 +139,10 @@ export default function Checklists({ parts }) {
           key={checklist.id}
           checklist={checklist}
           parts={parts}
+          step={stepOfList(checklist)}
+          canChooseStep={stepCount(columns) > 0}
+          autoFlow={autoFlow}
+          onChooseStep={() => openDialog("step", checklist)}
           onRename={() => openDialog("rename", checklist)}
           onDelete={() => openDialog("delete", checklist)}
         />
@@ -134,6 +165,12 @@ export default function Checklists({ parts }) {
         >
           Copiar de outro card
         </Button>
+        {autoFlow && links.length > 0 && (
+          // aria-busy, e não disabled: o botão perderia o foco enquanto grava.
+          <Button variant="secondary" aria-busy={distributing || undefined} onClick={distribute}>
+            {distributing ? "Distribuindo…" : "Distribuir pelos passos"}
+          </Button>
+        )}
       </div>
 
       <Dialog
@@ -143,7 +180,8 @@ export default function Checklists({ parts }) {
         onCloseAutoFocus={restoreFocus}
       >
         <ChecklistForm
-          initial={dialog?.checklist?.title}
+          initial={dialog?.checklist && visibleTitle(dialog.checklist.title, dialogStep)}
+          step={dialogStep}
           submitLabel={dialog?.kind === "rename" ? "Salvar título" : "Criar checklist"}
           onSubmit={dialog?.kind === "rename" ? rename : create}
         />
@@ -158,10 +196,24 @@ export default function Checklists({ parts }) {
         <CopyChecklists readSources={parts.readSources} onCopy={copy} />
       </Dialog>
 
+      <Dialog
+        open={dialog?.kind === "step"}
+        onOpenChange={() => setDialog(null)}
+        title="Escolher passo"
+        description="O Passo 1 vale para a 1ª coluna do quadro, o Passo 2 para a 2ª, e assim por diante."
+        onCloseAutoFocus={restoreFocus}
+      >
+        <ChecklistStepForm
+          initial={dialog?.checklist?.columnId}
+          columns={columns}
+          onSubmit={setColumn}
+        />
+      </Dialog>
+
       {dialog?.kind === "delete" && (
         <ConfirmDialog
           open
-          title={`Excluir "${dialog.checklist.title}"?`}
+          title={`Excluir "${checklistName(dialog.checklist.title, dialogStep)}"?`}
           description={deleteWarning(dialog.checklist)}
           confirmLabel="Excluir checklist"
           pendingLabel="Excluindo…"

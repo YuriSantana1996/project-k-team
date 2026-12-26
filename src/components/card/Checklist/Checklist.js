@@ -7,13 +7,26 @@ import ProgressBar from "@/components/ui/ProgressBar/ProgressBar";
 import { PlusIcon } from "@/components/ui/icons";
 import { countDone } from "@/lib/checklists";
 import { createId, createRetryId } from "@/lib/ids";
+import { checklistName, stepLabel, visibleTitle } from "@/lib/steps";
 import BulkItemsForm from "../BulkItemsForm/BulkItemsForm";
 import ChecklistItem from "../ChecklistItem/ChecklistItem";
 import ItemForm from "../ItemForm/ItemForm";
 import styles from "./Checklist.module.css";
 
-export default function Checklist({ checklist, parts, onRename, onDelete }) {
-  const { id, title, items } = checklist;
+// step: número do passo, ou null.
+export default function Checklist({
+  checklist,
+  parts,
+  step,
+  canChooseStep,
+  autoFlow,
+  onChooseStep,
+  onRename,
+  onDelete,
+}) {
+  const { id, items } = checklist;
+  const title = visibleTitle(checklist.title, step);
+  const name = checklistName(checklist.title, step);
   // Formulário aberto: "one" (um item), "bulk" (em massa) ou null.
   const [adding, setAdding] = useState(null);
   const [retryId] = useState(createRetryId);
@@ -90,14 +103,24 @@ export default function Checklist({ checklist, parts, onRename, onDelete }) {
       data-checklist-id={id}
     >
       <div className={styles.head}>
-        <h4 id={titleId} className={styles.title}>
-          {title}
-        </h4>
+        <div className={styles.heading}>
+          <h4 id={titleId} className={styles.title}>
+            {step && <span className={styles.step}>{stepLabel(step)}</span>} {title}
+          </h4>
+          {!step && autoFlow && (
+            <p className={styles.noStep}>Sem passo: não conta para a esteira</p>
+          )}
+        </div>
         <span className={styles.menu} data-checklist-menu>
           <Menu
-            label={`Menu do checklist ${title}`}
+            label={`Menu do checklist ${name}`}
             items={[
               { label: "Renomear", onSelect: opensDialog(onRename) },
+              {
+                label: "Escolher passo",
+                onSelect: opensDialog(onChooseStep),
+                disabledReason: canChooseStep ? null : "O quadro precisa de 2 colunas ou mais.",
+              },
               { label: "Excluir", onSelect: opensDialog(onDelete) },
             ]}
             onCloseAutoFocus={(event) => {
@@ -112,7 +135,7 @@ export default function Checklist({ checklist, parts, onRename, onDelete }) {
       {items.length > 0 ? (
         <>
           <ProgressBar
-            label={`Progresso de ${title}`}
+            label={`Progresso de ${name}`}
             value={countDone(items)}
             max={items.length}
           />
@@ -150,7 +173,7 @@ export default function Checklist({ checklist, parts, onRename, onDelete }) {
             ref={addRef}
             variant="ghost"
             icon={<PlusIcon />}
-            aria-label={`Adicionar item em ${title}`}
+            aria-label={`Adicionar item em ${name}`}
             data-add-item
             onClick={() => setAdding("one")}
           >
@@ -160,7 +183,7 @@ export default function Checklist({ checklist, parts, onRename, onDelete }) {
             ref={bulkRef}
             variant="ghost"
             icon={<PlusIcon />}
-            aria-label={`Item em massa em ${title}`}
+            aria-label={`Item em massa em ${name}`}
             onClick={() => setAdding("bulk")}
           >
             Item em massa

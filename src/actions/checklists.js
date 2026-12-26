@@ -25,6 +25,9 @@ import {
 // O quadro mostra o progresso (2/5): muda quando muda a quantidade ou a marcação.
 const refreshBoard = (boardId) => revalidatePath(`/quadros/${boardId}`);
 
+// Erro lançado pelas funções do banco (raise exception).
+const RAISED_EXCEPTION = "P0001";
+
 const nextPosition = (rows) => Math.max(-1, ...rows.map((row) => row.position)) + 1;
 
 async function deleteAndRefresh(query, boardId) {
@@ -40,7 +43,7 @@ export async function createChecklist(input) {
     createChecklistSchema,
     input,
     "Falha ao criar checklist",
-    async (supabase, { boardId, cardId, checklistId, title }) => {
+    async (supabase, { boardId, cardId, checklistId, title, columnId }) => {
       const card = await supabase
         .from("cards")
         .select("id, checklists(id, position)")
@@ -57,8 +60,9 @@ export async function createChecklist(input) {
       const position = nextPosition(card.data.checklists);
       const { error } = await supabase
         .from("checklists")
-        .insert({ id: checklistId, card_id: cardId, title, position });
+        .insert({ id: checklistId, card_id: cardId, title, position, column_id: columnId });
       if (error?.code === FOREIGN_KEY_VIOLATION) return { error: MESSAGES.cardNotFound };
+      if (error?.code === RAISED_EXCEPTION) return { error: MESSAGES.columnNotFound };
       return error ? { dbError: error } : { ok: true, position };
     },
   );
@@ -216,9 +220,6 @@ export async function renameChecklist(input) {
       ),
   );
 }
-
-// Erro lançado pelas funções do banco (raise exception).
-const RAISED_EXCEPTION = "P0001";
 
 // RF14: liga o checklist a uma coluna do quadro, ou desliga (columnId null). Não move o
 // card, mesmo que o passo já esteja completo (RN15).

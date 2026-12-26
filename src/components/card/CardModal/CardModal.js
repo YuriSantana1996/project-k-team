@@ -49,12 +49,15 @@ async function saveAfterClose({ title, flush, showToast }) {
 // Card aberto. Com `card`, edita; sem ele, cria na coluna `columnId`. O que está
 // digitado vive aqui até ser salvo: o quadro que chega do servidor não mexe nos campos.
 // parts: checklists, imagens e comentários do card (useCardParts).
+// columns e autoFlow: colunas do quadro e se a esteira está ligada, para os checklists.
 // failure: { message, retry } de mover ou concluir, que não passam pelo salvamento automático.
 export default function CardModal({
   boardId,
   columnId,
   card,
   parts,
+  columns,
+  autoFlow,
   failure,
   onComplete,
   onArchive,
@@ -268,7 +271,7 @@ export default function CardModal({
                 >
                   <p className={styles.readTitle}>{title}</p>
                   <h3 className={styles.partTitle}>Checklists</h3>
-                  {exists && <Checklists parts={parts} />}
+                  {exists && <Checklists parts={parts} columns={columns} autoFlow={autoFlow} />}
                 </div>
 
                 <div

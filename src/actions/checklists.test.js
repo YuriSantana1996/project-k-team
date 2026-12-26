@@ -115,6 +115,18 @@ describe("createChecklist", () => {
       card_id: CARD,
       title: "Publicar",
       position: 5,
+      column_id: null,
+    });
+  });
+
+  it("grava a coluna do passo e explica se ela não é deste quadro", async () => {
+    const { insert } = mockCreate({ id: CARD, checklists: [] });
+    expect(await run("createChecklist", { columnId: OTHER })).toEqual({ ok: true, position: 0 });
+    expect(insert.insert).toHaveBeenCalledWith(expect.objectContaining({ column_id: OTHER }));
+
+    mockCreate({ id: CARD, checklists: [] }, { data: null, error: { code: "P0001" } });
+    expect(await run("createChecklist", { columnId: OTHER })).toEqual({
+      error: "Coluna não encontrada neste quadro. Atualize a página.",
     });
   });
 

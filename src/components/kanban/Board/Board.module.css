@@ -10,11 +10,20 @@
 .head {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2);
   border-bottom: 1px solid var(--border);
   background: var(--surface);
+}
+
+/* No celular, a esteira desce para uma segunda linha e não espreme o nome do quadro.
+   Continua antes de "Adicionar coluna" na ordem do teclado. */
+.flow {
+  order: 1;
+  flex: 1 0 100%;
+  min-width: 0;
 }
 
 .heading {
@@ -95,7 +104,13 @@
 }
 
 @media (min-width: 768px) {
+  .flow {
+    order: 0;
+    flex: none;
+  }
+
   .head {
+    flex-wrap: nowrap;
     padding: var(--space-2) var(--space-5) var(--space-2) var(--space-3);
   }
 

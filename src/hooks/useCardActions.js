@@ -26,6 +26,7 @@ export function useCardActions({ boardId, columns: serverColumns, onLostFocus })
   const [pending, setPending] = useState({ base: serverColumns, changes: [] });
   const [failure, setFailure] = useState(null);
   const latest = useRef(new Map());
+  const flows = useRef(new Map());
 
   if (pending.base !== serverColumns) {
     setPending({
@@ -149,5 +150,39 @@ export function useCardActions({ boardId, columns: serverColumns, onLostFocus })
     showToast({ kind: "success", message: `Card "${card.title}" restaurado.` });
   }
 
-  return { columns, failure, move, setCompleted, archive };
+  // Marcar um item pode fazer a esteira mover o card. Chame antes de enviar a marcação; a
+  // função devolvida recebe a coluna em que o card ficou, ou nada, se não deu para saber.
+  // Por quê guardar por card: quem marca dois itens seguidos recebe duas respostas com a
+  // coluna nova, e o aviso deve sair uma vez só.
+  function watchFlow(cardId) {
+    const from = findCard(columns, cardId);
+    const flow = flows.current.get(cardId) ?? { waiting: 0, columnId: from?.column.id };
+    flow.waiting += 1;
+    flows.current.set(cardId, flow);
+
+    return (columnId) => {
+      flow.waiting -= 1;
+      if (flow.waiting === 0) flows.current.delete(cardId);
+      const target = columns.find((column) => column.id === columnId);
+      if (!from || !target || columnId === flow.columnId) return;
+
+      onLostFocus(cardId, flow.columnId);
+      flow.columnId = columnId;
+      const change = { type: "move", cardId, columnId };
+      setPending(({ base, changes }) => ({
+        base,
+        changes: [
+          ...removeChange(changes, change),
+          // Se o quadro novo já chegou com o card no lugar, não há o que mostrar por cima.
+          ...dropConfirmed(base, [change]).map((item) => ({ ...item, settled: true })),
+        ],
+      }));
+      showToast({
+        kind: "success",
+        message: `A esteira levou o card "${from.card.title}" para ${target.name}.`,
+      });
+    };
+  }
+
+  return { columns, failure, move, setCompleted, archive, watchFlow };
 }

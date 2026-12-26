@@ -27,7 +27,7 @@ export default function BoardList({ boards, context }) {
     return (
       <EmptyState
         title="Nenhum quadro ainda"
-        text="Crie um quadro para cada projeto. Ele já vem com as colunas Em Produção, Banco Dev e Documentações."
+        text="Crie um quadro para cada projeto. Ele já vem com as colunas Documentações, Banco Dev e Em Produção."
         action={<CreateBoardButton variant="secondary" />}
       />
     );

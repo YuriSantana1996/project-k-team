@@ -18,6 +18,7 @@ import { useOpenCard } from "@/hooks/useOpenCard";
 import { isGallery } from "@/lib/boardGallery";
 import AddColumnButton from "../AddColumnButton/AddColumnButton";
 import Column from "../Column/Column";
+import FlowSwitch from "../FlowSwitch/FlowSwitch";
 import TaskCard from "../TaskCard/TaskCard";
 import styles from "./Board.module.css";
 
@@ -53,7 +54,7 @@ export default function Board({ board }) {
 // caminho por cima (useCardActions). O card aberto fica na URL.
 function BoardScreen({ board }) {
   const lostFocus = useRef(null);
-  const { columns, failure, move, setCompleted, archive } = useCardActions({
+  const { columns, failure, move, setCompleted, archive, watchFlow } = useCardActions({
     boardId: board.id,
     columns: board.columns,
     onLostFocus: (cardId, columnId) => {
@@ -63,7 +64,7 @@ function BoardScreen({ board }) {
   const { drag, message, contextProps } = useCardDrag({ columns, onMove: move });
   const reducedMotion = useReducedMotion();
   const { opened, openCard, openNewCard, cardCreated, close } = useOpenCard(columns);
-  const parts = useCardParts({ boardId: board.id, cardId: opened?.id ?? null });
+  const parts = useCardParts({ boardId: board.id, cardId: opened?.id ?? null, watchFlow });
   const [createdId, setCreatedId] = useState(null);
   const titleRef = useRef(null);
   const boardRef = useRef(null);
@@ -162,7 +163,12 @@ function BoardScreen({ board }) {
             <ContextTag context={board.context} />
           </div>
           {columns.length > 0 && (
-            <AddColumnButton compact boardId={board.id} onCreated={setCreatedId} />
+            <>
+              <div className={styles.flow}>
+                <FlowSwitch boardId={board.id} autoFlow={board.autoFlow} columns={columns} />
+              </div>
+              <AddColumnButton compact boardId={board.id} onCreated={setCreatedId} />
+            </>
           )}
         </header>
 
@@ -230,6 +236,8 @@ function BoardScreen({ board }) {
           columnId={opened.column?.id}
           card={opened.card}
           parts={parts}
+          columns={columns}
+          autoFlow={board.autoFlow}
           failure={failure?.cardId === opened.card?.id ? failure : null}
           onComplete={setCompleted}
           onArchive={(card) => {

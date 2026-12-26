@@ -29,10 +29,17 @@ const content = z
 const list = { boardId, checklistId };
 const item = { ...list, itemId };
 
-export const createChecklistSchema = z.strictObject({ ...list, cardId, title });
 export const renameChecklistSchema = z.strictObject({ ...list, title });
-// columnId null: sem ligação com coluna.
-export const checklistColumnSchema = z.strictObject({ ...list, columnId: z.uuid().nullable() });
+// Coluna do passo. null: sem passo.
+const columnId = z.uuid().nullable();
+export const createChecklistSchema = z.strictObject({
+  ...list,
+  cardId,
+  title,
+  // default: uma aba aberta antes da atualização não manda o passo, e ainda pode criar.
+  columnId: columnId.default(null),
+});
+export const checklistColumnSchema = z.strictObject({ ...list, columnId });
 export const checklistIdsSchema = z.strictObject(list);
 
 // sourceId: checklist de origem. checklistId: id da cópia, criado na tela.
