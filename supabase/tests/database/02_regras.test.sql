@@ -42,8 +42,8 @@ select results_eq(
        from public.board_columns c join public.boards b on b.id = c.board_id
       where b.name = 'Loja de cursos'
       order by c.position $$,
-  $$ values ('Em Produção'::text, 0), ('Banco Dev', 1), ('Documentações', 2) $$,
-  'RF03: quadro novo vem com Em Produção, Banco Dev e Documentações');
+  $$ values ('Documentações'::text, 0), ('Banco Dev', 1), ('Em Produção', 2) $$,
+  'RF03: quadro novo vem com Documentações, Banco Dev e Em Produção');
 select throws_ok($$ select public.create_board('Outro', 'pessoal') $$, '23514', null,
   'contexto fora de estudo, venda ou empresa é recusado');
 select throws_ok($$ select public.create_board('   ', 'estudo') $$, '23514', null,
