@@ -6,6 +6,7 @@ const BOARD = "5b1f6f2e-8c1a-4e7b-9a43-2f0d6c1e9b10";
 const CARD = "22222222-8c1a-4e7b-9a43-2f0d6c1e9b10";
 const LIST = "33333333-8c1a-4e7b-9a43-2f0d6c1e9b10";
 const ITEM = "44444444-8c1a-4e7b-9a43-2f0d6c1e9b10";
+const COLUMN = "aaaaaaaa-8c1a-4e7b-9a43-2f0d6c1e9b10";
 const OTHER = "55555555-8c1a-4e7b-9a43-2f0d6c1e9b10";
 const PATH = `/quadros/${BOARD}`;
 const NOW = "2026-12-22T15:30:00.000Z";
@@ -28,6 +29,7 @@ const item = { ...list, itemId: ITEM };
 const INPUTS = {
   createChecklist: { boardId: BOARD, cardId: CARD, checklistId: LIST, title: "Publicar" },
   renameChecklist: { ...list, title: "Publicar" },
+  setChecklistColumn: { ...list, columnId: COLUMN },
   deleteChecklist: list,
   createItem: { ...item, content: "Testar" },
   createItems: { ...list, items: [{ itemId: ITEM, content: "Testar", done: false }] },
@@ -247,22 +249,70 @@ describe("alterar", () => {
     expect(await run(name)).toEqual({ error: notFound });
   });
 
-  it("marca com a data do servidor, desmarca e atualiza o quadro", async () => {
+  it("marca com a data do servidor e devolve a coluna em que o card ficou", async () => {
     vi.useFakeTimers({ now: new Date(NOW) });
+    const update = fakeQuery({ data: [{ id: ITEM }], error: null });
+    const read = fakeQuery({ data: { cards: { column_id: COLUMN } }, error: null });
+    supabase.from.mockReturnValueOnce(update).mockReturnValueOnce(read);
 
-    expect(await run("setItemDone")).toEqual({ ok: true });
-    expect(query.update).toHaveBeenLastCalledWith({ done_at: NOW });
-    expect(query.eq).toHaveBeenCalledWith("checklist_id", LIST);
-    expect(await run("setItemDone", { done: false })).toEqual({ ok: true });
-    expect(query.update).toHaveBeenLastCalledWith({ done_at: null });
+    expect(await run("setItemDone")).toEqual({ ok: true, columnId: COLUMN });
+    expect(update.update).toHaveBeenCalledWith({ done_at: NOW });
+    expect(update.eq).toHaveBeenCalledWith("checklist_id", LIST);
+    expect(read.eq).toHaveBeenCalledWith("id", LIST);
     expect(revalidatePath).toHaveBeenCalledWith(PATH);
     vi.useRealTimers();
+  });
+
+  it("não chama de falha uma marcação gravada, se só a leitura da coluna falhar", async () => {
+    const failures = [
+      () => fakeQuery({ data: null, error: { code: "PGRST000", message: "detalhe" } }),
+      () => {
+        throw new TypeError("fetch failed");
+      },
+    ];
+    for (const fail of failures) {
+      supabase.from.mockReturnValueOnce(query).mockImplementationOnce(fail);
+      expect(await run("setItemDone")).toEqual({ ok: true, columnId: null });
+    }
+    expect(console.error).toHaveBeenCalledWith(expect.any(String), { code: "PGRST000" });
+    expect(revalidatePath).toHaveBeenCalledWith(PATH);
+  });
+
+  it("desmarca sem ler a coluna: desmarcar nunca move o card (RN15)", async () => {
+    expect(await run("setItemDone", { done: false })).toEqual({ ok: true });
+    expect(query.update).toHaveBeenCalledWith({ done_at: null });
+    expect(supabase.from).toHaveBeenCalledTimes(1);
+    expect(revalidatePath).toHaveBeenCalledWith(PATH);
   });
 
   it("marcar item que não existe mais avisa e não atualiza o quadro", async () => {
     query.result = { data: [], error: null };
     expect(await run("setItemDone")).toEqual({ error: ITEM_NOT_FOUND });
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("setChecklistColumn", () => {
+  const COLUMN_NOT_FOUND = "Coluna não encontrada neste quadro. Atualize a página.";
+
+  it.each([COLUMN, null])("grava a coluna do passo (%s)", async (columnId) => {
+    expect(await run("setChecklistColumn", { columnId })).toEqual({ ok: true });
+    expect(query.update).toHaveBeenCalledWith({ column_id: columnId });
+    expect(query.eq).toHaveBeenCalledWith("id", LIST);
+  });
+
+  it("explica quando a coluna é inválida, foi excluída ou é de outro quadro", async () => {
+    expect(await run("setChecklistColumn", { columnId: "x" })).toEqual({ error: COLUMN_NOT_FOUND });
+    expect(await run("setChecklistColumn", { columnId: undefined })).toHaveProperty("error");
+    expect(supabase.from).not.toHaveBeenCalled();
+
+    query.result = { data: null, error: { code: "P0001", message: "column_not_in_board" } };
+    expect(await run("setChecklistColumn")).toEqual({ error: COLUMN_NOT_FOUND });
+  });
+
+  it("avisa quando o checklist não existe mais", async () => {
+    query.result = { data: [], error: null };
+    expect(await run("setChecklistColumn")).toEqual({ error: LIST_NOT_FOUND });
   });
 });
 
@@ -286,6 +336,13 @@ describe("copyChecklists", () => {
   const SOURCE_B = "77777777-8c1a-4e7b-9a43-2f0d6c1e9b10";
   const COPY_A = "88888888-8c1a-4e7b-9a43-2f0d6c1e9b10";
   const COPY_B = "99999999-8c1a-4e7b-9a43-2f0d6c1e9b10";
+  const boards = {
+    board_columns: [
+      { id: OTHER, name: "Testes", position: 2 },
+      { id: COLUMN, name: "Banco Dev", position: 1 },
+      { id: ITEM, name: "Testes", position: 0 },
+    ],
+  };
   const INPUT = {
     boardId: BOARD,
     cardId: CARD,
@@ -315,7 +372,7 @@ describe("copyChecklists", () => {
   const DONE = { data: null, error: null };
 
   // Ordem das consultas: card, origens, checklists, itens e, se falhar, a limpeza.
-  function mockCopy({ card = { id: CARD, checklists: [] }, sources = SOURCES, writes = [] } = {}) {
+  function mockCopy({ card = { id: CARD, boards, checklists: [] }, sources = SOURCES, writes = [] } = {}) {
     const results = [{ data: card, error: null }, { data: sources, error: null }, ...writes];
     const queries = results.map((result) => fakeQuery(result));
     queries.forEach((entry) => supabase.from.mockReturnValueOnce(entry));
@@ -324,7 +381,7 @@ describe("copyChecklists", () => {
 
   it("copia na ordem da origem, no fim do card e com tudo desmarcado", async () => {
     const [card, sources, lists, items] = mockCopy({
-      card: { id: CARD, checklists: [{ id: LIST, position: 3, checklist_items: [] }] },
+      card: { id: CARD, boards, checklists: [{ id: LIST, position: 3, checklist_items: [] }] },
       writes: [DONE, DONE],
     });
 
@@ -334,8 +391,8 @@ describe("copyChecklists", () => {
     expect(card.is).toHaveBeenCalledWith("archived_at", null);
     expect(sources.in).toHaveBeenCalledWith("id", [SOURCE_B, SOURCE_A]);
     expect(lists.insert).toHaveBeenCalledWith([
-      { id: COPY_A, card_id: CARD, title: "Briefing", position: 4 },
-      { id: COPY_B, card_id: CARD, title: "Publicar", position: 5 },
+      { id: COPY_A, card_id: CARD, title: "Briefing", position: 4, column_id: null },
+      { id: COPY_B, card_id: CARD, title: "Publicar", position: 5, column_id: null },
     ]);
     const id = expect.any(String);
     expect(items.insert).toHaveBeenCalledWith([
@@ -348,6 +405,7 @@ describe("copyChecklists", () => {
       id: COPY_A,
       title: "Briefing",
       position: 4,
+      columnId: null,
       items: [
         { id, content: "Logo", position: 0, done: false },
         { id, content: "Textos", position: 1, done: false },
@@ -356,6 +414,25 @@ describe("copyChecklists", () => {
     // Itens novos: nenhum id da origem é reaproveitado.
     expect(items.insert.mock.calls[0][0].map((row) => row.id)).not.toContain(LIST);
     expect(revalidatePath).toHaveBeenCalledWith(PATH);
+  });
+
+  it.each([
+    ["mesmo quadro: a mesma coluna", COLUMN, "Banco Dev", COLUMN],
+    ["mesmo quadro, com nome repetido: ainda a mesma", OTHER, "Testes", OTHER],
+    ["outro quadro: a de mesmo nome, sem diferenciar maiúsculas", LIST, " banco dev ", COLUMN],
+    ["outro quadro, com nome repetido: a primeira da tela", LIST, "Testes", ITEM],
+    ["outro quadro, sem coluna de mesmo nome: sem ligação", LIST, "Outra", null],
+  ])("leva o passo junto. %s", async (_case, columnId, name, expected) => {
+    const step = { column_id: columnId, board_columns: { name } };
+    const [, , lists] = mockCopy({
+      sources: [{ ...SOURCES[0], ...step }],
+      writes: [DONE, DONE],
+    });
+
+    const result = await actions.copyChecklists({ ...INPUT, copies: [INPUT.copies[0]] });
+
+    expect(lists.insert.mock.calls[0][0][0].column_id).toBe(expected);
+    expect(result.checklists[0].columnId).toBe(expected);
   });
 
   it("se os itens falharem, apaga os checklists criados e oferece nova tentativa", async () => {
@@ -371,13 +448,15 @@ describe("copyChecklists", () => {
     const [, , items] = mockCopy({
       card: {
         id: CARD,
+        boards,
         checklists: [
           {
             id: COPY_A,
             position: 0,
+            column_id: COLUMN,
             checklist_items: [{ id: OTHER, content: "Logo", position: 0, done_at: NOW }],
           },
-          { id: COPY_B, position: 1, checklist_items: [] },
+          { id: COPY_B, position: 1, column_id: null, checklist_items: [] },
         ],
       },
       writes: [DONE],
@@ -389,6 +468,8 @@ describe("copyChecklists", () => {
     expect(items.insert).toHaveBeenCalledWith([
       { id: expect.any(String), checklist_id: COPY_B, content: "Domínio", position: 0 },
     ]);
+    // Vale a ligação que já está gravada, e não a da origem.
+    expect(result.checklists.map(({ columnId }) => columnId)).toEqual([COLUMN, null]);
     expect(result.checklists[0].items).toEqual([
       { id: OTHER, content: "Logo", position: 0, done: true },
     ]);

@@ -31,6 +31,8 @@ const item = { ...list, itemId };
 
 export const createChecklistSchema = z.strictObject({ ...list, cardId, title });
 export const renameChecklistSchema = z.strictObject({ ...list, title });
+// columnId null: sem ligação com coluna.
+export const checklistColumnSchema = z.strictObject({ ...list, columnId: z.uuid().nullable() });
 export const checklistIdsSchema = z.strictObject(list);
 
 // sourceId: checklist de origem. checklistId: id da cópia, criado na tela.

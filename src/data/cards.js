@@ -24,7 +24,7 @@ export async function getCardParts(supabase, { boardId, cardId }) {
   const { data, error } = await supabase
     .from("cards")
     .select(
-      "id, checklists(id, title, position, checklist_items(id, content, position, done_at)), comments(id, body, created_at, updated_at), attachments(id, path, file_name, created_at)",
+      "id, checklists(id, title, position, column_id, checklist_items(id, content, position, done_at)), comments(id, body, created_at, updated_at), attachments(id, path, file_name, created_at)",
     )
     .eq("id", cardId)
     .eq("board_id", boardId)
@@ -51,6 +51,8 @@ export async function getCardParts(supabase, { boardId, cardId }) {
       id: checklist.id,
       title: checklist.title,
       position: checklist.position,
+      // Coluna do passo (RF14), ou null.
+      columnId: checklist.column_id,
       items: checklist.checklist_items.toSorted(byPosition).map((item) => ({
         id: item.id,
         content: item.content,

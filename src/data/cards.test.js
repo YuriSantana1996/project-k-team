@@ -31,11 +31,12 @@ it("traz os checklists e os itens em ordem, só do card ativo deste quadro", asy
     data: {
       id: "k1",
       checklists: [
-        { id: "l2", title: "Depois", position: 1, checklist_items: [] },
+        { id: "l2", title: "Depois", position: 1, column_id: null, checklist_items: [] },
         {
           id: "l1",
           title: "Antes",
           position: 0,
+          column_id: "c1",
           checklist_items: [
             { id: "i3", content: "C", position: 1, done_at: null },
             { id: "i2", content: "B", position: 1, done_at: "2026-12-22T15:00:00Z" },
@@ -72,13 +73,14 @@ it("traz os checklists e os itens em ordem, só do card ativo deste quadro", asy
         id: "l1",
         title: "Antes",
         position: 0,
+        columnId: "c1",
         items: [
           { id: "i1", content: "A", position: 0, done: false },
           { id: "i2", content: "B", position: 1, done: true },
           { id: "i3", content: "C", position: 1, done: false },
         ],
       },
-      { id: "l2", title: "Depois", position: 1, items: [] },
+      { id: "l2", title: "Depois", position: 1, columnId: null, items: [] },
     ],
     comments: [
       { id: "m2", body: "Novo", createdAt: "2026-12-22T10:00:00Z", edited: true },

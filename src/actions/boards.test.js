@@ -21,6 +21,7 @@ const {
   deleteBoard,
   renameBoard,
   restoreBoard,
+  setAutoFlow,
 } = await import("./boards");
 
 function form(fields) {
@@ -180,6 +181,53 @@ describe("changeBoardContext", () => {
     const state = await changeBoardContext(null, form({ boardId: BOARD_ID, context: "empresa" }));
 
     expect(state.error).toBe("Quadro não encontrado. Atualize a página.");
+  });
+});
+
+describe("setAutoFlow", () => {
+  const NOT_FOUND = "Quadro não encontrado. Atualize a página.";
+  const INPUT = { boardId: BOARD_ID, autoFlow: true };
+
+  it("leva ao login, sem gravar, quando não há sessão", async () => {
+    requireUser.mockRejectedValue(new Error("NEXT_REDIRECT:/login"));
+
+    await expect(setAutoFlow(INPUT)).rejects.toThrow("NEXT_REDIRECT:/login");
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("recusa pedido inválido sem chamar o banco", async () => {
+    expect(await setAutoFlow({ ...INPUT, boardId: "x" })).toEqual({ error: NOT_FOUND });
+    expect(await setAutoFlow({ ...INPUT, autoFlow: "true" })).toHaveProperty("error");
+    expect(await setAutoFlow({ ...INPUT, user_id: "user-2" })).toHaveProperty("error");
+    expect(await setAutoFlow(undefined)).toHaveProperty("error");
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("grava %s só no quadro ativo pedido e atualiza a tela dele", async (autoFlow) => {
+    expect(await setAutoFlow({ ...INPUT, autoFlow })).toEqual({ ok: true });
+    expect(query.update).toHaveBeenLastCalledWith({ auto_flow: autoFlow });
+    expect(query.eq).toHaveBeenCalledWith("id", BOARD_ID);
+    expect(query.is).toHaveBeenCalledWith("archived_at", null);
+    expect(revalidatePath).toHaveBeenCalledWith(`/quadros/${BOARD_ID}`);
+  });
+
+  it("não diz que deu certo quando nenhuma linha muda (outra pessoa, apagado ou arquivado)", async () => {
+    query.result = { data: [], error: null };
+
+    expect(await setAutoFlow(INPUT)).toEqual({ error: NOT_FOUND });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("oferece nova tentativa e registra só o código na falha", async () => {
+    const failed = { error: "Não foi possível salvar agora. Tente de novo.", canRetry: true };
+    query.result = { data: null, error: { code: "PGRST000", message: "detalhe" } };
+    expect(await setAutoFlow(INPUT)).toEqual(failed);
+    expect(console.error).toHaveBeenCalledWith("Falha ao mudar a esteira", { code: "PGRST000" });
+
+    supabase.from.mockImplementation(() => {
+      throw new TypeError("fetch failed");
+    });
+    expect(await setAutoFlow(INPUT)).toEqual(failed);
   });
 });
 

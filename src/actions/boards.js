@@ -5,6 +5,7 @@ import { removeCardFiles } from "@/lib/cardFiles";
 import { readFields } from "@/lib/forms";
 import { requireUser } from "@/lib/supabase/auth";
 import {
+  autoFlowSchema,
   boardIdSchema,
   changeBoardContextSchema,
   createBoardSchema,
@@ -99,6 +100,35 @@ export async function changeBoardContext(_previousState, formData) {
     formData,
     logMessage: "Falha ao mudar contexto do quadro",
   });
+}
+
+// RF15: liga ou desliga a esteira. Recebe o valor final, e não "inverter": repetir o pedido
+// dá o mesmo resultado. Quem move os cards é o banco (migration da esteira).
+export async function setAutoFlow(input) {
+  const { supabase } = await requireUser();
+
+  const parsed = autoFlowSchema.safeParse(input);
+  if (!parsed.success) return { error: MESSAGES.notFound };
+  const { boardId, autoFlow } = parsed.data;
+  const logMessage = "Falha ao mudar a esteira";
+
+  let result;
+  try {
+    result = await supabase
+      .from("boards")
+      .update({ auto_flow: autoFlow })
+      .eq("id", boardId)
+      .is("archived_at", null)
+      .select("id");
+  } catch (cause) {
+    return { error: failure(logMessage, cause).error, canRetry: true };
+  }
+
+  if (result.error) return { error: failure(logMessage, result.error).error, canRetry: true };
+  if (result.data.length === 0) return { error: MESSAGES.notFound };
+
+  revalidatePath(`${BOARDS_PATH}/${boardId}`);
+  return { ok: true };
 }
 
 // Arquivar, restaurar e apagar recebem só { boardId }, sem formulário.

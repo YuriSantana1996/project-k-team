@@ -50,7 +50,7 @@ export async function getBoard(supabase, boardId) {
     supabase
       .from("boards")
       // cards(count) sem filtro conta também os arquivados: eles impedem excluir a coluna (RN06).
-      .select("id, name, context, board_columns(id, name, position, cards(count))")
+      .select("id, name, context, auto_flow, board_columns(id, name, position, cards(count))")
       .eq("id", boardId)
       .is("archived_at", null)
       .maybeSingle(),
@@ -73,10 +73,11 @@ export async function getBoard(supabase, boardId) {
   }
   if (!board.data) return null;
 
-  const { board_columns: columns, ...rest } = board.data;
+  const { board_columns: columns, auto_flow: autoFlow, ...rest } = board.data;
 
   return {
     ...rest,
+    autoFlow,
     columns: columns
       // O id desempata posições iguais, na mesma ordem que moveColumn usa.
       .toSorted((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1))

@@ -68,6 +68,7 @@ describe("getBoard", () => {
         id: "b1",
         name: "Loja",
         context: "venda",
+        auto_flow: true,
         board_columns: [
           { id: "c2", name: "Banco Dev", position: 1, cards: [{ count: 1 }] },
           { id: "c1", name: "Em Produção", position: 0, cards: [{ count: 2 }] },
@@ -105,6 +106,7 @@ describe("getBoard", () => {
       id: "b1",
       name: "Loja",
       context: "venda",
+      autoFlow: true,
       columns: [
         {
           id: "c1",

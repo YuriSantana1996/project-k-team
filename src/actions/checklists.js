@@ -10,6 +10,7 @@ import {
   updateRow,
 } from "@/lib/serverActions";
 import {
+  checklistColumnSchema,
   checklistIdsSchema,
   copyChecklistsSchema,
   createChecklistSchema,
@@ -78,6 +79,19 @@ const toNewItem = ({ content }, position) => ({
   done: false,
 });
 
+const sameName = (a, b) =>
+  a.trim().toLocaleLowerCase("pt-BR") === b.trim().toLocaleLowerCase("pt-BR");
+
+// Passo da cópia: a mesma coluna, se a origem é deste quadro; se é de outro, a de mesmo
+// nome. Sem nenhuma, a cópia fica sem ligação.
+function matchColumn(columns, source) {
+  if (!source.column_id) return null;
+  const match =
+    columns.find(({ id }) => id === source.column_id) ??
+    columns.toSorted(byPosition).find(({ name }) => sameName(name, source.board_columns.name));
+  return match?.id ?? null;
+}
+
 // "Copiar de outro card": cópias independentes, no fim do card e com tudo desmarcado.
 // Os textos são lidos do banco, e não recebidos da tela. O RLS só deixa ler, como origem,
 // checklists da própria pessoa; a origem pode estar arquivada.
@@ -91,14 +105,18 @@ export async function copyChecklists(input) {
       const [card, sources] = await Promise.all([
         supabase
           .from("cards")
-          .select("id, checklists(id, position, checklist_items(id, content, position, done_at))")
+          .select(
+            "id, boards(board_columns(id, name, position)), checklists(id, position, column_id, checklist_items(id, content, position, done_at))",
+          )
           .eq("id", cardId)
           .eq("board_id", boardId)
           .is("archived_at", null)
           .maybeSingle(),
         supabase
           .from("checklists")
-          .select("id, title, position, checklist_items(id, content, position)")
+          .select(
+            "id, title, position, column_id, board_columns(name), checklist_items(id, content, position)",
+          )
           .in("id", sourceIds),
       ]);
       const readError = card.error ?? sources.error;
@@ -121,6 +139,9 @@ export async function copyChecklists(input) {
             id: checklistId,
             title: source.title,
             position: existing?.position ?? first + index,
+            columnId: existing
+              ? existing.column_id
+              : matchColumn(card.data.boards.board_columns, source),
             items:
               savedItems.length > 0
                 ? savedItems.toSorted(byPosition).map(toItem)
@@ -141,11 +162,15 @@ export async function copyChecklists(input) {
         );
 
       if (newLists.length > 0) {
-        const { error } = await supabase
-          .from("checklists")
-          .insert(
-            newLists.map(({ id, title, position }) => ({ id, card_id: cardId, title, position })),
-          );
+        const { error } = await supabase.from("checklists").insert(
+          newLists.map(({ id, title, position, columnId }) => ({
+            id,
+            card_id: cardId,
+            title,
+            position,
+            column_id: columnId,
+          })),
+        );
         if (error?.code === FOREIGN_KEY_VIOLATION) return { error: MESSAGES.cardNotFound };
         if (error) return { dbError: error };
       }
@@ -189,6 +214,29 @@ export async function renameChecklist(input) {
         supabase.from("checklists").update({ title }).eq("id", checklistId),
         MESSAGES.checklistNotFound,
       ),
+  );
+}
+
+// Erro lançado pelas funções do banco (raise exception).
+const RAISED_EXCEPTION = "P0001";
+
+// RF14: liga o checklist a uma coluna do quadro, ou desliga (columnId null). Não move o
+// card, mesmo que o passo já esteja completo (RN15).
+export async function setChecklistColumn(input) {
+  return perform(
+    checklistColumnSchema,
+    input,
+    "Falha ao ligar checklist a uma coluna",
+    async (supabase, { checklistId, columnId }) => {
+      const result = await updateRow(
+        supabase.from("checklists").update({ column_id: columnId }).eq("id", checklistId),
+        MESSAGES.checklistNotFound,
+      );
+      // O gatilho recusa coluna excluída, de outro quadro ou de outra pessoa.
+      return result.dbError?.code === RAISED_EXCEPTION
+        ? { error: MESSAGES.columnNotFound }
+        : result;
+    },
   );
 }
 
@@ -303,7 +351,24 @@ export async function updateItem(input) {
   );
 }
 
+// Coluna em que o card está agora, ou null se não der para saber.
+async function readCardColumn(supabase, checklistId) {
+  try {
+    const { data, error } = await supabase
+      .from("checklists")
+      .select("cards(column_id)")
+      .eq("id", checklistId)
+      .maybeSingle();
+    if (error) throw error;
+    return data?.cards?.column_id ?? null;
+  } catch (cause) {
+    console.error("Falha ao ler a coluna do card", { code: cause?.code ?? "request_failed" });
+    return null;
+  }
+}
+
 // Recebe o valor final (done), e não "inverter": repetir o pedido dá o mesmo resultado.
+// Marcar pode fazer a esteira mover o card: columnId diz onde ele ficou.
 export async function setItemDone(input) {
   return perform(
     itemDoneSchema,
@@ -318,8 +383,13 @@ export async function setItemDone(input) {
           .eq("checklist_id", checklistId),
         MESSAGES.itemNotFound,
       );
-      if (result.ok) refreshBoard(boardId);
-      return result;
+      if (!result.ok) return result;
+
+      refreshBoard(boardId);
+      if (!done) return result;
+      // Por quê outra consulta: a resposta da gravação é montada antes de a esteira agir e
+      // traria a coluna antiga. Se esta leitura falhar, a marcação continua valendo.
+      return { ok: true, columnId: await readCardColumn(supabase, checklistId) };
     },
   );
 }
