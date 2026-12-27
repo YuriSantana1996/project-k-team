@@ -1,14 +1,23 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 
 const signIn = vi.fn();
 vi.mock("@/actions/auth", () => ({ signIn: (...args) => signIn(...args) }));
 
 const { default: LoginForm } = await import("./LoginForm");
 
+// O jsdom não rola a página: o scrollIntoView precisa existir para ser conferido.
+const scrollIntoView = vi.fn();
+
 beforeEach(() => {
   signIn.mockReset();
+  scrollIntoView.mockReset();
+  Element.prototype.scrollIntoView = scrollIntoView;
+});
+
+afterEach(() => {
+  delete Element.prototype.scrollIntoView;
 });
 
 async function fillAndSubmit(user, { email = "ana@exemplo.com", password = "segredo" } = {}) {
@@ -49,6 +58,46 @@ it("anuncia o erro do servidor e mantém o e-mail digitado", async () => {
   expect(screen.getByLabelText("E-mail")).toHaveValue("ana@exemplo.com");
 });
 
+it("depois do erro, limpa a senha, põe o cursor nela e leva a tela até o aviso", async () => {
+  const user = userEvent.setup();
+  signIn.mockImplementation(async () => ({
+    error: "E-mail ou senha incorretos",
+    email: "ana@exemplo.com",
+  }));
+  render(<LoginForm next="/quadros" />);
+
+  await fillAndSubmit(user);
+
+  const alert = await screen.findByRole("alert");
+  const password = screen.getByLabelText("Senha");
+  expect(password).toHaveValue("");
+  expect(password).toHaveFocus();
+  expect(scrollIntoView.mock.contexts[0]).toBe(alert);
+
+  // Errar de novo, com a mesma mensagem, repete o comportamento.
+  await user.type(password, "outra");
+  await user.click(screen.getByRole("button", { name: "Entrar" }));
+  await vi.waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(2));
+  expect(screen.getByLabelText("Senha")).toHaveFocus();
+});
+
+it("põe o cursor no e-mail quando é ele que falta", async () => {
+  const user = userEvent.setup();
+  signIn.mockResolvedValue({ error: "Preencha o e-mail e a senha.", email: "" });
+  render(<LoginForm next="/quadros" />);
+
+  await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+  await screen.findByRole("alert");
+  expect(screen.getByLabelText("E-mail")).toHaveFocus();
+});
+
+it("não põe o cursor em nenhum campo ao abrir, para não subir o teclado no celular", () => {
+  render(<LoginForm next="/quadros" />);
+
+  expect(document.body).toHaveFocus();
+});
+
 it("mostra o erro ao lado do campo", async () => {
   const user = userEvent.setup();
   signIn.mockResolvedValue({
@@ -62,9 +111,10 @@ it("mostra o erro ao lado do campo", async () => {
   const email = await screen.findByLabelText("E-mail");
   expect(email).toHaveAttribute("aria-invalid", "true");
   expect(email).toHaveAccessibleDescription("Digite um e-mail válido, como ana@exemplo.com");
+  expect(email).toHaveFocus();
 });
 
-it("bloqueia o botão enquanto envia, para não entrar duas vezes", async () => {
+it("bloqueia os campos e o botão enquanto envia, para não entrar duas vezes", async () => {
   const user = userEvent.setup();
   let finish;
   signIn.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
@@ -75,6 +125,9 @@ it("bloqueia o botão enquanto envia, para não entrar duas vezes", async () => 
   const button = await screen.findByRole("button", { name: "Entrando…" });
   expect(button).toBeDisabled();
   expect(button).toHaveAttribute("aria-busy", "true");
+  expect(screen.getByLabelText("E-mail")).toBeDisabled();
+  expect(screen.getByLabelText("Senha")).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Mostrar senha" })).toBeDisabled();
 
   // Termina o envio e espera a tela voltar ao normal antes de encerrar o teste.
   finish({});

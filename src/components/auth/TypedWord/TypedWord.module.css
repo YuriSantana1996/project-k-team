@@ -1,0 +1,13 @@
+/* Fonte: Design v1/Login/login.css. */
+.word {
+  color: var(--primary);
+}
+
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 0.95em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  background: var(--primary);
+}

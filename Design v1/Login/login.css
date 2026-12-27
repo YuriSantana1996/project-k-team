@@ -1,0 +1,32 @@
+/* K-TEAM: login com foto. Usa os tokens de k-team.css. */
+.lg { position: relative; height: 100vh; overflow-y: auto; background: var(--surface); }
+.lg-photo { position: sticky; top: 0; height: 42vh; min-height: 256px; background: var(--primary-soft); color: var(--on-primary-soft); overflow: hidden; }
+.lg-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.lg-card { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; margin-top: -28px; padding: var(--space-6) var(--space-5) var(--space-5); border-radius: 28px 28px 0 0; background: var(--surface); box-sizing: border-box; }
+.lg-box { width: 100%; max-width: 400px; margin-inline: auto; display: flex; flex-direction: column; gap: var(--space-5); }
+.nt .lg-logo { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--space-3); min-height: var(--target); color: var(--text); font-size: 1.125rem; font-weight: 700; text-decoration: none; border-radius: var(--radius-sm); }
+.nt .lg-title { margin: 0; font-size: 1.75rem; line-height: 1.25; font-weight: 700; letter-spacing: -0.015em; }
+.lg-title > span { display: block; }
+.lg-word { color: var(--primary); }
+.lg-caret { display: inline-block; width: 2px; height: 0.95em; margin-left: 2px; vertical-align: -0.12em; background: var(--primary); }
+.lg-box form { display: flex; flex-direction: column; gap: var(--space-4); }
+.lg-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-2); margin-block: calc(-1 * var(--space-2)) 0; font-size: var(--font-size-small); }
+.lg-row .nt-check { align-items: center; padding: 0 var(--space-1) 0 0; gap: var(--space-2); }
+.lg-row .nt-check:hover { background: transparent; }
+.lg-row .nt-check input:checked + span { color: var(--text); text-decoration: none; }
+.nt .lg-forgot { display: inline-flex; align-items: center; min-height: var(--target); color: var(--on-primary-soft); font-weight: var(--weight-strong); text-decoration: none; border-radius: var(--radius-sm); }
+.nt .lg-forgot:hover { text-decoration: underline; }
+
+/* tablet: foto mais alta, para rostos e celulares caberem */
+@container app (min-width: 768px) and (max-width: 1023.98px) {
+  .lg-photo { height: 54vh; }
+  .lg-photo img { object-position: 50% 38%; }
+}
+@container app (min-width: 1024px) {
+  .lg { display: grid; grid-template-columns: 1fr 1fr; }
+  .lg-photo { height: 100vh; }
+  .lg-photo img { object-position: 50% 50%; }
+  .lg-card { margin: 0; padding: var(--space-7) var(--space-6); border-radius: 0; justify-content: center; }
+  .lg-box { gap: var(--space-6); }
+  .nt .lg-title { font-size: 2.125rem; }
+}

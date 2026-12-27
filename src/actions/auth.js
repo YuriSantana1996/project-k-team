@@ -6,8 +6,10 @@ import { LOGIN_PATH, safeNextPath } from "@/lib/redirect";
 import { loginSchema } from "@/validators/auth";
 
 const MESSAGES = {
-  invalid: "E-mail ou senha incorretos",
-  rateLimit: "Muitas tentativas. Espere alguns minutos e tente de novo.",
+  missing: "Preencha o e-mail e a senha.",
+  invalid: "E-mail ou senha incorretos. Confira os dois e tente de novo.",
+  // Sem prazo exato: quem limita é o Supabase, por IP, e ele não diz quanto falta.
+  rateLimit: "Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.",
   generic: "Não foi possível entrar agora. Tente de novo em instantes.",
 };
 
@@ -22,6 +24,10 @@ function loginErrorMessage(error) {
 export async function signIn(_previousState, formData) {
   const rawEmail = formData.get("email");
   const email = typeof rawEmail === "string" ? rawEmail : "";
+
+  if (!email.trim() || !formData.get("password")) {
+    return { error: MESSAGES.missing, email };
+  }
 
   const parsed = loginSchema.safeParse({ email: rawEmail, password: formData.get("password") });
   if (!parsed.success) {

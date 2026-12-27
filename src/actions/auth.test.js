@@ -33,6 +33,18 @@ describe("signIn", () => {
     expect(auth.signInWithPassword).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["sem e-mail", { email: "  ", password: "x" }],
+    ["sem senha", { email: "ana@exemplo.com", password: "" }],
+    ["sem os dois", { email: "", password: "" }],
+    ["sem senha e com e-mail inválido", { email: "ana@", password: "" }],
+  ])("pede os dois campos num aviso só: %s", async (_caso, fields) => {
+    const state = await signIn(null, form(fields));
+
+    expect(state).toEqual({ error: "Preencha o e-mail e a senha.", email: fields.email });
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
   it("usa uma mensagem única para credencial errada, sem dizer qual campo", async () => {
     auth.signInWithPassword.mockResolvedValue({
       error: { code: "invalid_credentials", status: 400 },
@@ -40,7 +52,10 @@ describe("signIn", () => {
 
     const state = await signIn(null, form({ email: "ana@exemplo.com", password: "errada" }));
 
-    expect(state).toEqual({ error: "E-mail ou senha incorretos", email: "ana@exemplo.com" });
+    expect(state).toEqual({
+      error: "E-mail ou senha incorretos. Confira os dois e tente de novo.",
+      email: "ana@exemplo.com",
+    });
   });
 
   it("avisa quando o Supabase bloqueia por excesso de tentativas", async () => {
@@ -50,7 +65,9 @@ describe("signIn", () => {
 
     const state = await signIn(null, form({ email: "ana@exemplo.com", password: "x" }));
 
-    expect(state.error).toBe("Muitas tentativas. Espere alguns minutos e tente de novo.");
+    expect(state.error).toBe(
+      "Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.",
+    );
   });
 
   it("mostra mensagem genérica em falha inesperada e não registra o e-mail no log", async () => {

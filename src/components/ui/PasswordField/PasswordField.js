@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import fieldStyles from "../TextField/TextField.module.css";
 import styles from "./PasswordField.module.css";
 
-export default function PasswordField({ label, error, id, ...props }) {
+export default function PasswordField({ label, error, id, disabled, ...props }) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const errorId = error ? `${inputId}-error` : undefined;
@@ -23,6 +23,7 @@ export default function PasswordField({ label, error, id, ...props }) {
           className={`${fieldStyles.input} ${styles.input}`}
           aria-invalid={error ? true : undefined}
           aria-describedby={errorId}
+          disabled={disabled}
           {...props}
         />
         {/* O nome lido ("Mostrar senha") contém o texto visível ("Mostrar"),
@@ -30,6 +31,7 @@ export default function PasswordField({ label, error, id, ...props }) {
         <button
           type="button"
           className={styles.toggle}
+          disabled={disabled}
           aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
           onClick={() => setVisible((current) => !current)}
         >

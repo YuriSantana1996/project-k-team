@@ -1,4 +1,4 @@
-/* Fonte: Design v1/new-trello.css, blocos LOGIN e .nt-alert. */
+/* Fonte: Design v1/Login/login.css e Design v1/new-trello.css, .nt-alert. */
 .form {
   display: flex;
   flex-direction: column;
@@ -6,6 +6,8 @@
 }
 
 .alert {
+  /* Ao rolar até o aviso, o logotipo e o título continuam à vista. */
+  scroll-margin-top: 160px;
   display: flex;
   gap: var(--space-3);
   align-items: flex-start;
