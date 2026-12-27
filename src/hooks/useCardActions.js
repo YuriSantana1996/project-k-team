@@ -17,11 +17,13 @@ const isCardOpen = (cardId) =>
 
 // Mover, concluir e arquivar: a tela muda na hora e volta sozinha se o servidor recusar.
 // onLostFocus(cardId, columnId): o card trocou de lugar na página e pode ter perdido o foco.
+// onBeforeMove(cardId, columnId): o card vai sair do lugar, e a tela ainda não mudou.
+// columnId só vem quando os dados do servidor podem ter chegado antes.
 //
 // Por quê não useOptimistic: ele só funciona dentro de uma transição, e abrir ou fechar um
 // card (que muda a URL) também é uma. As duas se juntariam, e a janela só fecharia quando
 // o servidor respondesse.
-export function useCardActions({ boardId, columns: serverColumns, onLostFocus }) {
+export function useCardActions({ boardId, columns: serverColumns, onLostFocus, onBeforeMove }) {
   const showToast = useToast();
   const [pending, setPending] = useState({ base: serverColumns, changes: [] });
   const [failure, setFailure] = useState(null);
@@ -49,6 +51,7 @@ export function useCardActions({ boardId, columns: serverColumns, onLostFocus })
     const attempt = {};
     latest.current.set(key, attempt);
     setFailure(null);
+    if (type === "move") onBeforeMove(cardId);
     setChanges((changes) => addChange(changes, change));
 
     const result = await callAction(action, { boardId, cardId, ...input });
@@ -67,6 +70,7 @@ export function useCardActions({ boardId, columns: serverColumns, onLostFocus })
     const retry = result.canRetry
       ? () => run({ change, action, input, failedText, onSuccess, onFailure })
       : null;
+    if (type === "move") onBeforeMove(cardId);
     setChanges((changes) => removeChange(changes, change));
     setFailure({ type, cardId, message, retry });
     onFailure?.();
@@ -169,6 +173,7 @@ export function useCardActions({ boardId, columns: serverColumns, onLostFocus })
 
       const verb = indexOf(columnId) < indexOf(flow.columnId) ? "devolveu" : "levou";
       onLostFocus(cardId, flow.columnId);
+      onBeforeMove(cardId, flow.columnId);
       flow.columnId = columnId;
       const change = { type: "move", cardId, columnId };
       setPending(({ base, changes }) => ({

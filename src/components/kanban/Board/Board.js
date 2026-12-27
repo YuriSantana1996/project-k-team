@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { useReducedMotion } from "motion/react";
 import Link from "next/link";
@@ -12,6 +12,7 @@ import iconButtonStyles from "@/components/ui/IconButton/IconButton.module.css";
 import { BackIcon } from "@/components/ui/icons";
 import { ToastProvider } from "@/components/ui/Toast/Toast";
 import { useCardActions } from "@/hooks/useCardActions";
+import { SLIDE, useCardFlight } from "@/hooks/useCardFlight";
 import { useCardParts } from "@/hooks/useCardParts";
 import { useCardDrag } from "@/hooks/useCardDrag";
 import { useOpenCard } from "@/hooks/useOpenCard";
@@ -21,9 +22,6 @@ import Column from "../Column/Column";
 import FlowSwitch from "../FlowSwitch/FlowSwitch";
 import TaskCard from "../TaskCard/TaskCard";
 import styles from "./Board.module.css";
-
-// O card desliza até o lugar ao ser solto (HANDOFF 7).
-const DROP_ANIMATION = { duration: 250, easing: "cubic-bezier(0.2, 0, 0, 1)" };
 
 // Foca o primeiro que aceitar.
 // Por quê não a rolagem do próprio focus(): ela mostraria só o botão, e o encaixe da galeria
@@ -54,26 +52,42 @@ export default function Board({ board }) {
 // caminho por cima (useCardActions). O card aberto fica na URL.
 function BoardScreen({ board }) {
   const lostFocus = useRef(null);
+  const boardRef = useRef(null);
+  const reducedMotion = useReducedMotion();
+  const flight = useCardFlight({ boardRef, reducedMotion });
   const { columns, failure, move, setCompleted, archive, watchFlow } = useCardActions({
     boardId: board.id,
     columns: board.columns,
     onLostFocus: (cardId, columnId) => {
       lostFocus.current = { cardId, columnId };
     },
+    onBeforeMove: flight.track,
   });
-  const { drag, message, contextProps } = useCardDrag({ columns, onMove: move });
-  const reducedMotion = useReducedMotion();
+  const { drag, message, contextProps } = useCardDrag({
+    columns,
+    onMove: (card, target) => {
+      move(card, target);
+      // Quem arrastou já viu o caminho.
+      flight.forget(card.id);
+    },
+  });
   const { opened, openCard, openNewCard, cardCreated, close } = useOpenCard(columns);
   const parts = useCardParts({ boardId: board.id, cardId: opened?.id ?? null, watchFlow });
   const [createdId, setCreatedId] = useState(null);
   const titleRef = useRef(null);
-  const boardRef = useRef(null);
   const deletedId = useRef(null);
   const createdCardId = useRef(null);
   const archiveOnClose = useRef(null);
 
   const inBoard = (selector) => boardRef.current?.querySelector(selector);
   const columnTitle = (id) => inBoard(`[data-column-id="${id}"] h2`);
+
+  // Com um card aberto, a janela cobre o quadro: o voo de quem a esteira moveu espera ela
+  // fechar. Sem lista de dependências: a mudança pode vir da tela ou do servidor.
+  useLayoutEffect(() => {
+    if (!opened) flight.land();
+    else if (opened.card) flight.track(opened.card.id);
+  });
 
   // Recarregar com um card aberto mostra, na galeria, a coluna dele.
   const showOpenedColumn = useEffectEvent(() => {
@@ -213,7 +227,7 @@ function BoardScreen({ board }) {
                   />
                 ))}
               </div>
-              <DragOverlay dropAnimation={reducedMotion ? null : DROP_ANIMATION}>
+              <DragOverlay dropAnimation={reducedMotion ? null : SLIDE}>
                 {drag && !drag.withKeyboard && (
                   // Só imagem: o card de verdade continua na coluna.
                   <div inert>
