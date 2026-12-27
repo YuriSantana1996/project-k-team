@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 import { mockCardParts } from "@/test-utils/fakeCardParts";
 
 const createCard = vi.fn();
@@ -55,9 +55,18 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/quadros/b1");
 });
 
+afterEach(() => vi.unstubAllGlobals());
+
 const openPix = async () => {
   await user.click(screen.getByRole("button", { name: "Pix" }));
   return dialog();
+};
+
+// O card existente abre em Checklists; título e descrição ficam na primeira parte.
+const showDescription = async () => {
+  await user.click(screen.getByRole("button", { name: "Voltar para Detalhes" }));
+  await user.click(screen.getByRole("button", { name: "Voltar para Descrição" }));
+  await waitFor(() => expect(screen.getByRole("group", { name: "Descrição" })).toHaveFocus());
 };
 
 it("abre pelo título, põe o card na URL e o Voltar do navegador fecha", async () => {
@@ -77,6 +86,29 @@ it("abre pelo título, põe o card na URL e o Voltar do navegador fecha", async 
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   await waitFor(() => expect(screen.getByRole("button", { name: "Pix" })).toHaveFocus());
   expect(updateCard).not.toHaveBeenCalled();
+});
+
+it("card existente abre em Checklists, mesmo sem nenhum, e Mostrar leva à Descrição", async () => {
+  render(<Board board={board()} />);
+  await openPix();
+
+  expect(screen.getByText("3 de 5")).toBeInTheDocument();
+  expect(await screen.findByText("Nenhum checklist ainda")).toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Mostrar: Checklists" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Descrição" }));
+  expect(screen.getByText("1 de 5")).toBeInTheDocument();
+});
+
+// Escondida, a descrição mede zero: a altura só pode ser calculada quando ela aparece.
+it("sem field-sizing, ajusta a altura da descrição quando ela aparece", async () => {
+  vi.stubGlobal("CSS", { ...globalThis.CSS, supports: () => false });
+  render(<Board board={board()} />);
+  await openPix();
+  expect(description().style.getPropertyValue("--fit-height")).toBe("");
+
+  await showDescription();
+  expect(description().style.getPropertyValue("--fit-height")).not.toBe("");
 });
 
 it("recarregar com ?card= mantém o card aberto; fechar limpa a URL", async () => {
@@ -105,6 +137,7 @@ it.each([
 it("salva sozinho só o campo que mudou e mostra a hora", async () => {
   render(<Board board={board()} />);
   await openPix();
+  await showDescription();
 
   await user.type(title(), " e boleto");
   expect(saveStatus()).toHaveTextContent("Salvando…");
@@ -132,6 +165,7 @@ it("prioridade e prazo são salvos sem esperar", async () => {
 it("título vazio mostra o erro, não é salvo e bloqueia a seta de avançar", async () => {
   render(<Board board={board()} />);
   await openPix();
+  await showDescription();
   const next = screen.getByRole("button", { name: "Ir para Detalhes" });
   expect(next).toBeEnabled();
 
@@ -148,6 +182,7 @@ it("título vazio mostra o erro, não é salvo e bloqueia a seta de avançar", a
 it("as setas trocam de parte e levam o foco para ela", async () => {
   render(<Board board={board()} />);
   await openPix();
+  await showDescription();
 
   await user.click(screen.getByRole("button", { name: "Ir para Detalhes" }));
   expect(screen.getByText("2 de 5")).toBeInTheDocument();
@@ -160,6 +195,7 @@ it("as setas trocam de parte e levam o foco para ela", async () => {
 it("descrição para em 300 caracteres e avisa", async () => {
   render(<Board board={board([{ ...PIX, description: "a".repeat(299) }])} />);
   await openPix();
+  await showDescription();
 
   await user.type(description(), "bcd");
 
@@ -173,6 +209,7 @@ it("se falhar, mantém o texto, explica e tenta de novo", async () => {
   updateCard.mockRejectedValueOnce(new TypeError("fetch failed"));
   render(<Board board={board()} />);
   await openPix();
+  await showDescription();
 
   await user.type(title(), "!");
   const message = await within(screen.getByRole("dialog")).findByText(/Confira sua conexão/);
@@ -189,6 +226,7 @@ it("fechar antes dos 500ms não perde o texto; se falhar, avisa no quadro e repe
   updateCard.mockRejectedValueOnce(new TypeError("fetch failed"));
   render(<Board board={board()} />);
   await openPix();
+  await showDescription();
 
   await user.click(description());
   await user.keyboard("!{Escape}");
@@ -218,6 +256,7 @@ describe("card novo", () => {
 
     expect(window.location.search).toBe("?novo=c1");
     expect(title()).toHaveFocus();
+    expect(screen.getByText("1 de 5")).toBeInTheDocument();
     expect(saveStatus()).toHaveTextContent("Card novo, ainda não salvo");
     expect(screen.getByRole("radio", { name: "Média" })).toBeChecked();
     expect(screen.getByRole("button", { name: "Ir para Detalhes" })).toBeDisabled();
@@ -267,6 +306,7 @@ describe("card novo", () => {
     // A janela é a mesma: nem o cursor nem o texto digitado se perdem.
     expect(title()).toHaveFocus();
     expect(title()).toHaveValue("Boleto");
+    expect(screen.getByText("1 de 5")).toBeInTheDocument();
     await waitFor(() =>
       expect(updateCard).toHaveBeenCalledWith({ boardId: "b1", cardId: "k9", title: "Boleto" }),
     );
@@ -298,6 +338,7 @@ it("depois de uma falha, sair do campo não repete o envio nem some com o alerta
   updateCard.mockResolvedValue({ error: "Não foi possível salvar.", canRetry: true });
   render(<Board board={board()} />);
   await openPix();
+  await showDescription();
   await user.type(title(), "!");
   const modal = within(screen.getByRole("dialog"));
   await modal.findByText("Não foi possível salvar.");

@@ -74,11 +74,13 @@ export default function CardModal({
     getChanges: cardChanges,
     save,
   });
-  const [step, setStep] = useState(0);
+  // Card novo começa pelo título. O que já existe abre nos checklists, mesmo sem nenhum.
+  const [step, setStep] = useState(card ? CHECKLISTS : DESCRIPTION);
   const [titleTouched, setTitleTouched] = useState(false);
   const showToast = useToast();
   const counterId = useId();
   const titleRef = useRef(null);
+  const textRef = useRef(null);
   const contentRef = useRef(null);
   const gridRef = useRef(null);
 
@@ -99,6 +101,11 @@ export default function CardModal({
     if (hasChanges()) saveAfterClose({ title: title || card?.title, flush, showToast });
   });
   useEffect(() => () => leave(), []);
+
+  // Escondida, a descrição mede zero: a altura só pode ser calculada quando ela aparece.
+  useEffect(() => {
+    if (step === DESCRIPTION) fitTextArea(textRef.current);
+  }, [step]);
 
   // Ao sair de um campo, salva sem esperar os 500ms. Depois de uma falha, não: o alerta
   // sumiria no meio do clique e os botões mudariam de lugar debaixo do mouse.
@@ -216,7 +223,7 @@ export default function CardModal({
                   />
                   <div className={styles.description}>
                     <TextArea
-                      ref={fitTextArea}
+                      ref={textRef}
                       label="Descrição"
                       placeholder="Ex: Criar a tela de pagamento com Pix, cartão e boleto. No boleto, avisar que o pagamento está pendente."
                       maxLength={CARD_DESCRIPTION_MAX}

@@ -528,10 +528,10 @@ describe("copiar de outro card", () => {
 
 it("Mostrar troca a parte no computador e devolve o foco ao botão", async () => {
   await open();
-  await user.click(screen.getByRole("button", { name: "Mostrar: Descrição" }));
-  await user.click(await screen.findByRole("menuitem", { name: /Checklists/ }));
+  await user.click(screen.getByRole("button", { name: "Mostrar: Checklists" }));
+  await user.click(await screen.findByRole("menuitem", { name: /Imagens/ }));
 
-  const button = await screen.findByRole("button", { name: "Mostrar: Checklists" });
+  const button = await screen.findByRole("button", { name: "Mostrar: Imagens" });
   await waitFor(() => expect(button).toHaveFocus());
 });
 

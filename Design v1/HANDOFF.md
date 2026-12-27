@@ -168,7 +168,7 @@ Estados comuns a todo controle: padrão, hover, foco visível, pressionado, desa
 - **Card em partes:** o HTML é o mesmo nas duas larguras e um só estado (`parte`) diz o que aparece.
   - **Até 1023px, setas:** cinco telas, nesta ordem: Descrição, Detalhes, Checklists, Imagens, Comentários. Rodapé fixo com a seta de voltar à esquerda e a de avançar à direita, cada uma com o nome da tela de destino. O topo mostra "3 de 5".
   - **A partir de 1024px, botão que se expande:** quatro partes. "Detalhes" fica sempre na coluna da direita. O botão "Mostrar: Descrição" cresce para cima, na mesma moldura, e lista as outras partes com a contagem. Em Descrição ele divide a linha com o contador; nas outras partes fica no rodapé da coluna.
-  - Abrir um card começa em Descrição, a única parte com o título editável. Nas outras, o título aparece em uma linha, só para leitura.
+  - Card novo começa em Descrição. Card que já existe abre em Checklists, mesmo sem nenhum. Só em Descrição o título é editável; nas outras, ele aparece em uma linha, só para leitura.
   - Se a janela mudar de largura com "Detalhes" aberto, o computador mostra Descrição.
 - **Descrição: até 300 caracteres.** Use `maxLength` no campo e valide de novo no servidor. O contador "215 de 300 caracteres" fica embaixo do campo, à direita. Em 300, vira "Limite atingido: 300 de 300 caracteres", com ícone.
 - **Mover:** atualize a tela na hora. Se o servidor recusar, devolva o card à posição anterior, destaque a borda e mostre o aviso com "Tentar de novo".
