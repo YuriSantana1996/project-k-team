@@ -10,7 +10,9 @@
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
-  transition: border-color var(--duration-fast) var(--ease-out);
+  transition-property: border-color, box-shadow, transform;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-out);
 }
 
 /* Faixa decorativa embaixo. O recorte segue a curva dos cantos sem overflow: hidden, que
@@ -23,10 +25,53 @@
   background: var(--board-accent);
   clip-path: inset(calc(100% - 4px) 0 0 0);
   pointer-events: none;
+  transition: clip-path var(--duration-fast) var(--ease-out);
 }
 
 .card:hover {
   border-color: var(--border-strong);
+}
+
+/* Quem chega pelo Tab vê o mesmo efeito de quem passa o mouse. */
+.card:has(.link:focus-visible) {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-4px);
+}
+
+.card:has(.link:focus-visible)::before {
+  clip-path: inset(calc(100% - 8px) 0 0 0);
+}
+
+/* Só com mouse: no toque, o hover ficaria preso no quadro depois de soltar o dedo. */
+@media (hover: hover) {
+  .card:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-4px);
+  }
+
+  .card:hover::before {
+    clip-path: inset(calc(100% - 8px) 0 0 0);
+  }
+
+  /* Ocupa o espaço que o quadro deixa ao subir. Sem isto, com o mouse na borda de baixo ele
+     sairia do hover, desceria e subiria de novo, tremendo. */
+  .card:hover .link::before {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 5px;
+  }
+}
+
+/* No toque, o quadro encolhe enquanto o dedo está nele. Tocar no menu não conta. */
+@media (hover: none) {
+  .card:has(.link:active) {
+    transform: scale(0.98);
+  }
+
+  .card:has(.link:active)::before {
+    clip-path: inset(calc(100% - 8px) 0 0 0);
+  }
 }
 
 .main {
@@ -91,5 +136,12 @@
 @media (min-width: 768px) {
   .card {
     min-height: 96px;
+  }
+}
+
+/* Fica só a mudança de sombra e de faixa. */
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transform: none !important;
   }
 }
