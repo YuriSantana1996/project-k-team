@@ -85,3 +85,15 @@ it("se falhar, volta ao estado anterior e permite repetir", async () => {
   expect(setAutoFlow).toHaveBeenLastCalledWith({ boardId: "b1", autoFlow: false });
   expect(flow()).not.toBeChecked();
 });
+
+it("o botão de ajuda explica a esteira sem ligar nem desligar", async () => {
+  render(view());
+  await user.click(screen.getByRole("button", { name: "O que é a esteira?" }));
+  const help = await screen.findByRole("dialog", { name: "O que é a esteira?" });
+  expect(help).toHaveTextContent(
+    "Esteira ligada: ao concluir um passo do checklist, o card passa de coluna sozinho. " +
+      "A última coluna é considerada “Entregue”: só você coloca ou tira cards dela.",
+  );
+  expect(setAutoFlow).not.toHaveBeenCalled();
+  expect(flow()).not.toBeChecked();
+});

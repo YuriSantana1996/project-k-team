@@ -1,5 +1,17 @@
 /* No celular ocupa uma linha só dele, com o interruptor à direita. */
+.group {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* Linha da explicação. */
+.line {
+  display: block;
+}
+
 .flow {
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -98,6 +110,7 @@
 
 @media (min-width: 768px) {
   .flow {
+    flex: none;
     width: auto;
     max-width: 280px;
   }
