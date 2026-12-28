@@ -1,0 +1,326 @@
+/* Só CSS: cada animação termina no estado normal, que é o que aparece com movimento
+   reduzido. Tempos contados a partir de --start. */
+.scene {
+  --start: 0ms;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--surface-subtle);
+  font-size: var(--font-size-small);
+  line-height: 1.4;
+  text-align: left;
+  user-select: none;
+}
+
+.scene[data-first] {
+  --start: var(--duration-scene);
+}
+
+.scene svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 340px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.scene:not([data-first]) .panel,
+.scene:not([data-first]) .columns {
+  animation: rise 400ms var(--ease-enter);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.label,
+.title {
+  font-weight: var(--weight-strong);
+}
+
+.title {
+  font-size: var(--font-size-body);
+}
+
+/* Salva sozinho */
+.status {
+  display: grid;
+  color: var(--text-muted);
+}
+
+.status > * {
+  grid-area: 1 / 1;
+}
+
+.saving {
+  opacity: 0;
+  animation: saving 700ms step-end calc(var(--start) + 700ms);
+}
+
+@keyframes saving {
+  from {
+    opacity: 1;
+  }
+}
+
+.saved {
+  color: var(--success);
+  font-weight: var(--weight-strong);
+  animation: appear 250ms linear calc(var(--start) + 1400ms) backwards;
+}
+
+.field {
+  min-height: 4.2em;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.word {
+  animation: appear 1ms step-end calc(var(--start) + 150ms + var(--index) * 60ms) backwards;
+}
+
+/* Dá para desfazer */
+.item {
+  padding: 6px var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.removed {
+  animation: removed 2000ms linear var(--start);
+}
+
+@keyframes removed {
+  0%,
+  10% {
+    opacity: 1;
+    transform: none;
+  }
+
+  18%,
+  80% {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 340px;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  animation: rise 250ms var(--ease-enter) calc(var(--start) + 350ms) backwards;
+}
+
+.toast > :first-child {
+  flex: 1;
+}
+
+.undo {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
+  font-weight: var(--weight-strong);
+  animation: press 250ms linear calc(var(--start) + 1400ms);
+}
+
+@keyframes press {
+  50% {
+    background: var(--primary);
+    color: var(--on-primary);
+    transform: scale(0.94);
+  }
+}
+
+/* Atraso à vista */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.swap {
+  display: grid;
+  align-items: center;
+}
+
+.swap > * {
+  grid-area: 1 / 1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-caption);
+}
+
+.due {
+  color: var(--text-muted);
+  opacity: 0;
+  animation: due 800ms step-end var(--start) backwards;
+}
+
+@keyframes due {
+  from {
+    opacity: 1;
+  }
+}
+
+.late {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-weight: var(--weight-strong);
+  animation: badge 400ms var(--ease-enter) calc(var(--start) + 800ms) backwards;
+}
+
+@keyframes badge {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+/* Funciona pelo teclado */
+.columns {
+  --column-gap: var(--space-3);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--column-gap);
+  width: 100%;
+  max-width: 380px;
+}
+
+.column {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-height: 100px;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
+/* Contorno de foco do app. */
+.moving {
+  position: relative;
+  z-index: 1;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  font-weight: var(--weight-strong);
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  animation: carry 1500ms linear var(--start) backwards;
+}
+
+/* 100% é a largura do card; a coluna tem mais o espaço interno e a borda dos dois lados. */
+@keyframes carry {
+  0%,
+  15% {
+    transform: translateX(calc(-100% - var(--column-gap) - 2 * var(--space-3) - 2px));
+  }
+
+  25%,
+  48% {
+    box-shadow: var(--shadow-lg);
+    transform: translateX(calc(-100% - var(--column-gap) - 2 * var(--space-3) - 2px))
+      translateY(-6px);
+    animation-timing-function: var(--ease-scene);
+  }
+
+  78%,
+  88% {
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-6px);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+.keys {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.key {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 32px;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-family: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: var(--weight-strong);
+  animation: key 220ms linear calc(var(--start) + 180ms);
+}
+
+.key:nth-child(2) {
+  animation-delay: calc(var(--start) + 680ms);
+}
+
+.key:nth-child(3) {
+  animation-delay: calc(var(--start) + 1280ms);
+}
+
+@keyframes key {
+  50% {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    transform: translateY(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene *,
+  .scene:not([data-first]) .panel,
+  .scene:not([data-first]) .columns {
+    animation: none;
+  }
+}

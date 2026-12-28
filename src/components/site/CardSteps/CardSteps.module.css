@@ -74,42 +74,6 @@
   height: clamp(220px, 100svh - 480px, 420px);
 }
 
-/* Arredondada: os prints têm cantos escuros, que apareceriam durante a troca. */
-.layer {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-}
-
-.active {
-  z-index: 2;
-}
-
-.previous {
-  z-index: 1;
-}
-
-.hidden {
-  visibility: hidden;
-}
-
-.fromBelow {
-  --from: 100%;
-  animation: slideOver 400ms var(--ease-enter);
-}
-
-.fromAbove {
-  --from: -100%;
-  animation: slideOver 400ms var(--ease-enter);
-}
-
-@keyframes slideOver {
-  from {
-    transform: translateY(var(--from));
-  }
-}
-
 /* Tablet: passos lado a lado, com todos os textos, e o print embaixo. */
 @media (min-width: 768px) {
   .layout {
@@ -148,12 +112,5 @@
 
   .text {
     padding-inline-start: calc(28px + var(--space-3));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fromBelow,
-  .fromAbove {
-    animation: none;
   }
 }

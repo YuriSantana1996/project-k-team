@@ -21,8 +21,8 @@ vi.mock("@/components/ui/Brand/logo.png", () => ({
 const PAGES = [
   ["home", HomePage, "Saiba em que pé está cada projeto", 1],
   ["card", CardPage, "Tudo sobre a tarefa fica no card", 1],
-  ["quadros", BoardsPage, "Um quadro para cada projeto", 1],
-  ["celular", PhonePage, "No celular, deslize entre as colunas", 3],
+  ["quadros", BoardsPage, "Um quadro para cada projeto", 0],
+  ["celular", PhonePage, "No celular, deslize entre as colunas", 2],
   ["detalhes", DetailsPage, "Feito para não atrapalhar", 1],
 ];
 
@@ -35,16 +35,12 @@ describe.each(PAGES)("landing: %s", (_, Page, title, prints) => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(title);
   });
 
-  // O quadro da home é HTML com role="img": tem descrição, mas não largura e altura.
-  it("todo print tem descrição e tamanho", () => {
-    const images = screen.getAllByRole("img");
+  // Os aparelhos e quadros são HTML. Os que não respondem a toque são role="img"; os que
+  // funcionam têm botões e grupos com nome (testes de cada componente).
+  it("toda ilustração tem descrição", () => {
+    const images = screen.queryAllByRole("img");
     expect(images).toHaveLength(prints);
-    images.forEach((image) => {
-      expect(image).toHaveAccessibleName();
-      if (image.tagName !== "IMG") return;
-      expect(image).toHaveAttribute("width");
-      expect(image).toHaveAttribute("height");
-    });
+    images.forEach((image) => expect(image).toHaveAccessibleName());
   });
 
   it("não sobrou texto entre colchetes nem menção à demonstração", () => {

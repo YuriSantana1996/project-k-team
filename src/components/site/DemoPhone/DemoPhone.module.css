@@ -1,0 +1,234 @@
+/* --u: 1px em um aparelho de 300 x 616. Quem usa define --u, e tudo encolhe junto,
+   inclusive os componentes do app, porque os tokens são refeitos aqui dentro. */
+.phone {
+  --font-size-title-3: calc(17 * var(--u));
+  --font-size-body: calc(15 * var(--u));
+  --font-size-small: calc(14 * var(--u));
+  --font-size-caption: calc(12 * var(--u));
+  --space-1: calc(4 * var(--u));
+  --space-2: calc(8 * var(--u));
+  --space-3: calc(12 * var(--u));
+  --space-4: calc(16 * var(--u));
+  --radius-sm: calc(8 * var(--u));
+  --radius-md: calc(12 * var(--u));
+  --radius-lg: calc(20 * var(--u));
+  --column: 82%;
+
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  font-size: var(--font-size-small);
+  line-height: 1.4;
+  text-align: left;
+}
+
+.phone svg {
+  flex: none;
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+}
+
+.head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.name {
+  font-size: var(--font-size-body);
+  font-weight: var(--weight-strong);
+  white-space: nowrap;
+}
+
+.add {
+  display: flex;
+  margin-left: auto;
+  color: var(--on-primary-soft);
+}
+
+.track,
+.trackStill {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+/* Rolagem do próprio navegador: o dedo desliza e a coluna encaixa. */
+.track {
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--space-3);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.track:focus-visible {
+  outline-offset: -3px;
+}
+
+.trackStill > * {
+  transform: translateX(calc(var(--column-index) * (-100% - var(--space-2))));
+}
+
+.column {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: var(--column);
+  overflow: hidden;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-subtle);
+  scroll-snap-align: start;
+}
+
+.column > * {
+  flex: none;
+}
+
+.columnHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  font-weight: var(--weight-strong);
+}
+
+/* O selo do app tem medidas fixas. */
+.phone .count {
+  min-width: calc(24 * var(--u));
+  line-height: calc(24 * var(--u));
+}
+
+.empty {
+  padding: var(--space-3);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim-sheet);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 300ms linear,
+    visibility 0s 300ms;
+}
+
+.scrim[data-open] {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.sheet {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 80%;
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--surface);
+  transform: translateY(100%);
+  visibility: hidden;
+  transition:
+    transform 300ms var(--ease-exit),
+    visibility 0s 300ms;
+}
+
+.sheet[data-open] {
+  transform: none;
+  visibility: visible;
+  transition:
+    transform 500ms var(--ease-enter),
+    visibility 0s;
+}
+
+.sheet > * {
+  flex: none;
+}
+
+.handle {
+  align-self: center;
+  width: calc(40 * var(--u));
+  height: calc(4 * var(--u));
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text-muted);
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+  margin-right: calc(-1 * var(--space-3));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text);
+}
+
+button.close {
+  cursor: pointer;
+}
+
+/* Por dentro: a borda do aparelho cortaria o contorno. */
+button.close:focus-visible {
+  outline-offset: -4px;
+}
+
+.label {
+  font-size: var(--font-size-caption);
+  font-weight: var(--weight-strong);
+}
+
+.field {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.title {
+  font-size: var(--font-size-body);
+  font-weight: var(--weight-strong);
+}
+
+.text {
+  min-height: calc(110 * var(--u));
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+}

@@ -1,21 +1,18 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import CountBadge from "@/components/kanban/CountBadge/CountBadge";
 import ContextTag from "@/components/quadros/ContextTag/ContextTag";
 import { BackIcon, MoreIcon, PlusIcon } from "@/components/ui/icons";
+import { useSceneStart } from "@/hooks/useSceneStart";
 import { CARDS, COLUMNS, HERO_ID } from "./demoData";
 import DemoCard from "./DemoCard";
 import styles from "./DemoBoard.module.css";
 
 const ALT =
   "Quadro Loja de cursos no K-TEAM: a tarefa Página de checkout anda de uma coluna para outra";
-const START = 700; // ms: a abertura e a viagem entre páginas (--duration-scene) terminam antes
-const VISIBLE = 0.4; // parte do quadro que precisa estar na tela
 
 const HERO = CARDS.find(({ id }) => id === HERO_ID);
-
-const matches = (query) => window.matchMedia(query).matches;
 
 // Posição de cada card dentro do quadro. offsetLeft/Top ignoram transform: a conta
 // continua certa com o quadro deslizando.
@@ -43,51 +40,18 @@ function cardsOf(columnId, { phase, target }) {
 //
 // phase: "waiting" -> "flying" -> "landed".
 export default function DemoBoard() {
+  const board = useRef(null);
   const track = useRef(null);
   const places = useRef(null);
   const [scene, setScene] = useState({ phase: "waiting", target: null });
   const { phase, target } = scene;
 
-  useEffect(() => {
-    const board = track.current;
-    let timer = null;
-    let active = true;
-
-    const target = () => (matches("(min-width: 1024px)") ? "publicado" : "banco");
-
+  useSceneStart(board, ({ reduced }) => {
+    const wide = window.matchMedia("(min-width: 1024px)").matches;
+    places.current = readPlaces(track.current);
     // Movimento reduzido: direto no resultado.
-    if (matches("(prefers-reduced-motion: reduce)")) {
-      timer = setTimeout(() => setScene({ phase: "landed", target: target() }));
-      return () => clearTimeout(timer);
-    }
-
-    const play = async () => {
-      // A viagem começa um pouco depois de a página montar. Se ainda durar, espera.
-      await document.activeViewTransition?.finished.catch(() => {});
-      if (!active) return;
-      places.current = readPlaces(board);
-      setScene({ phase: "flying", target: target() });
-    };
-
-    const observer = new IntersectionObserver(
-      ([{ isIntersecting }]) => {
-        clearTimeout(timer);
-        if (!isIntersecting) return;
-        timer = setTimeout(() => {
-          observer.disconnect();
-          play();
-        }, START);
-      },
-      { threshold: VISIBLE },
-    );
-    observer.observe(board.parentElement);
-
-    return () => {
-      active = false;
-      clearTimeout(timer);
-      observer.disconnect();
-    };
-  }, []);
+    setScene({ phase: reduced ? "landed" : "flying", target: wide ? "publicado" : "banco" });
+  });
 
   // O React já trocou o card de coluna. Cada card parte de onde estava antes.
   useLayoutEffect(() => {
@@ -107,7 +71,7 @@ export default function DemoBoard() {
   };
 
   return (
-    <div role="img" aria-label={ALT} className={styles.board} onAnimationEnd={land}>
+    <div ref={board} role="img" aria-label={ALT} className={styles.board} onAnimationEnd={land}>
       <div className={styles.head}>
         <BackIcon />
         <span className={styles.name}>Loja de cursos</span>

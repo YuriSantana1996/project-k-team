@@ -9,20 +9,21 @@ import {
 } from "@/components/ui/icons";
 import styles from "./DemoCard.module.css";
 
-// Só a aparência do TaskCard do app: sem botão, porque o quadro da home é uma ilustração.
+// A aparência do TaskCard do app. as="button" onde ele abre o card (DemoPhone); por isso,
+// dentro só há <span>.
 // flying: está no ar, entre uma coluna e outra.
-export default function DemoCard({ card, flying = false, ...props }) {
+export default function DemoCard({ card, as: Tag = "div", flying = false, ...props }) {
   const { title, priority, due, late, done, checklist, images } = card;
 
   return (
-    <div className={`${styles.card} ${flying ? styles.flying : ""}`} {...props}>
-      <div className={styles.top}>
+    <Tag className={`${styles.card} ${flying ? styles.flying : ""}`} {...props}>
+      <span className={styles.top}>
         <span className={styles.title}>{title}</span>
         <span className={styles.move}>
           <MoveIcon />
         </span>
-      </div>
-      <div className={styles.row}>
+      </span>
+      <span className={styles.row}>
         <PriorityTag priority={priority} />
         {done && (
           <span className={`${styles.badge} ${styles.done}`}>
@@ -58,7 +59,7 @@ export default function DemoCard({ card, flying = false, ...props }) {
             )}
           </span>
         )}
-      </div>
-    </div>
+      </span>
+    </Tag>
   );
 }

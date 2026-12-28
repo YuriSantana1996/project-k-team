@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Print, { PrintImage } from "@/components/site/Print/Print";
-import { CARD_PRINTS } from "@/lib/landing/prints";
+import OpenCard from "@/components/site/OpenCard/OpenCard";
+import Print from "@/components/site/Print/Print";
 import { arrivedBackwards } from "@/lib/landing/scene";
 import { onStepRequest } from "@/lib/landing/stepRequest";
 import styles from "./CardSteps.module.css";
@@ -11,35 +11,26 @@ const STEPS = [
   {
     title: "Escreva o que precisa ser feito",
     text: "Dê um título e o card já existe. Descrição, prioridade e prazo entram quando você souber.",
-    print: CARD_PRINTS.descricao,
+    alt: "Card aberto com título, descrição, coluna, prioridade alta e prazo de 18 de dezembro",
   },
   {
     title: "Divida em passos menores",
     text: "O checklist mostra quanto falta. Marque um item e a barra avança na hora.",
-    print: CARD_PRINTS.checklists,
+    alt: "Checklist Formas de pagamento com os 5 itens sendo marcados",
   },
   {
     title: "Guarde o que você fez",
     text: "Anexe prints e escreva comentários. Quando a dúvida voltar, a resposta está no mesmo lugar.",
-    print: CARD_PRINTS.imagens,
+    alt: "Card com três prints anexados: checkout no celular, QR code do Pix e tabela de pedidos",
   },
 ];
-
-// O print novo desliza por cima do anterior, que fica parado embaixo.
-function layerClass(index, { active, previous }) {
-  if (index === active) {
-    if (previous === null) return styles.active;
-    return `${styles.active} ${active > previous ? styles.fromBelow : styles.fromAbove}`;
-  }
-  return index === previous ? styles.previous : styles.hidden;
-}
 
 export default function CardSteps() {
   const [state, setState] = useState(() => ({
     active: arrivedBackwards() ? STEPS.length - 1 : 0,
     previous: null,
   }));
-  const { active } = state;
+  const { active, previous } = state;
 
   const show = (index) => {
     if (index !== active) setState({ active: index, previous: active });
@@ -80,15 +71,12 @@ export default function CardSteps() {
         ))}
       </ol>
       <Print className={styles.print}>
-        {STEPS.map(({ print }, index) => (
-          <PrintImage
-            key={print.desktop.src}
-            print={print}
-            priority={index === active}
-            className={`${styles.layer} ${layerClass(index, state)}`}
-            aria-hidden={index === active ? undefined : true}
-          />
-        ))}
+        <OpenCard
+          step={active}
+          alt={STEPS[active].alt}
+          first={previous === null}
+          forward={previous === null || active > previous}
+        />
       </Print>
     </div>
   );

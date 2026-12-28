@@ -4,6 +4,7 @@
 }
 
 .item {
+  position: relative;
   display: grid;
   align-content: start;
   gap: var(--space-1);
@@ -11,10 +12,58 @@
   border-top: 1px solid var(--border);
 }
 
+/* A linha de cima se pinta da esquerda para a direita no item demonstrado. */
+.item::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  background: var(--primary);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 400ms var(--ease-enter);
+}
+
+.item[data-active]::before {
+  transform: none;
+}
+
 .term {
   font-size: var(--font-size-title-3);
   font-weight: var(--weight-strong);
   line-height: 1.4;
+}
+
+.button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.item[data-active] .button {
+  color: var(--on-primary-soft);
+}
+
+/* O item inteiro é o alvo do clique e do contorno de foco. */
+.button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-sm);
+}
+
+.button:focus-visible {
+  outline: none;
+}
+
+.button:focus-visible::after {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .description {

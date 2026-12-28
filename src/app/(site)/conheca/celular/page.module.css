@@ -1,39 +1,21 @@
-/* Celular: fila que vai até as bordas da tela e desliza com encaixe. */
+/* --u é a escala do DemoPhone: 1px em um aparelho de 300 x 616.
+   Celular: um só aparelho, em tamanho real, para a pessoa usar com o dedo. */
 .phones {
-  --phone-height: 494px;
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  align-self: stretch;
-  margin: 0 calc(-1 * var(--lp-side));
-  padding: var(--space-2) var(--lp-side) var(--space-6);
-  overflow-x: auto;
-  scroll-padding-inline: var(--lp-side);
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-  list-style: none;
+  --u: 1px;
+  width: 100%;
+  max-width: 300px;
 }
 
-.phones > li {
-  flex: none;
-  scroll-snap-align: start;
-}
-
-.screen {
-  width: auto;
-  height: var(--phone-height);
-  aspect-ratio: 720 / 1480;
-}
-
+/* position: o DemoPhone preenche estas molduras. */
+.main,
 .side {
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-print);
+  position: relative;
+  height: calc(616 * var(--u));
 }
 
-/* Entrada só ao chegar por um link: o botão Voltar mostra a página pronta. */
-:global(:root[data-navigated="link"]) .left,
-:global(:root[data-navigated="link"]) .right {
-  animation: phoneIn 250ms var(--ease-enter) 250ms both;
+/* Só ilustram o que o aparelho principal já faz. */
+.side {
+  display: none;
 }
 
 /* Os três lado a lado, com o principal no centro e maior. */
@@ -41,30 +23,41 @@
   .phones {
     /* Altura que sobra depois do topo, do texto e do rodapé, sem passar da largura. */
     --phone-height: clamp(400px, 100svh - 440px, min(600px, 76vw - 112px));
+    --u: calc(var(--phone-height) / 616);
+    display: flex;
+    align-items: center;
     justify-content: center;
     gap: var(--space-6);
-    margin: auto 0;
-    padding: 0;
-    overflow: visible;
+    max-width: none;
+    margin-block: auto;
+  }
+
+  .main,
+  .side {
+    flex: none;
+    width: calc(300 * var(--u));
+  }
+
+  .side {
+    --u: calc(var(--phone-height) * 0.84 / 616);
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-print);
   }
 
   .left {
     --from: 60%;
-    order: -1;
   }
 
   .right {
     --from: -60%;
   }
 
-  /* Saem de trás do principal, que nessa hora ainda está chegando. */
-  :global(:root[data-navigated="link"]) .left,
-  :global(:root[data-navigated="link"]) .right {
+  /* Saem de trás do principal, que nessa hora ainda está chegando. Só ao chegar por um
+     link: o botão Voltar mostra a página pronta. */
+  :global(:root[data-navigated="link"]) .side {
     animation: phoneIn 400ms var(--ease-enter) 450ms both;
-  }
-
-  .side {
-    height: calc(var(--phone-height) * 0.84);
   }
 }
 
@@ -76,8 +69,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :global(:root[data-navigated="link"]) .left,
-  :global(:root[data-navigated="link"]) .right {
+  :global(:root[data-navigated="link"]) .side {
     animation: none;
   }
 }

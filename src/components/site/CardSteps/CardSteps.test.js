@@ -28,7 +28,7 @@ describe("passos do card", () => {
     expect(screen.getByRole("img")).toHaveAccessibleName(/^Card aberto com título/);
   });
 
-  it("clicar em um passo troca o print", async () => {
+  it("clicar em um passo troca a parte do card", async () => {
     render(<CardSteps />);
     await userEvent.click(step(/Guarde o que você fez/));
     expect(current()).toBe(2);
