@@ -10,6 +10,7 @@ export const config = {
     // a tela de login ficaria sem CSS e JS para quem ainda não entrou.
     // A landing também fica de fora: é pública e não depende do Supabase. O ".+" no
     // fim deixa passar só a "/"; robots.txt e sitemap.xml precisam abrir sem login.
-    "/((?!robots\\.txt$|sitemap\\.xml$|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).+)",
+    // Tudo em /conheca/ é público: nunca ponha uma tela do app nesse caminho.
+    "/((?!robots\\.txt$|sitemap\\.xml$|conheca/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).+)",
   ],
 };

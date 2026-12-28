@@ -1,0 +1,164 @@
+/* Só da landing: carregado por src/app/(site)/layout.js. */
+
+/* Tokens (handoff da landing, seção 3). */
+:root {
+  --lp-display: clamp(2.375rem, 1.6rem + 3.4vw, 4rem);
+  --lp-title: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
+  --lp-lead: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  --lp-side: clamp(1rem, 0.4rem + 2.6vw, 2.5rem);
+  --header-height: 112px;
+  --shadow-print: 0 0 0 1px var(--border), var(--shadow-lg);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --header-height: 64px;
+  }
+}
+
+/*
+ * Troca de página. O React dá os nomes (Scene.js e Print.js); aqui fica o tempo.
+ *   print   0 a 700 ms (500 no celular)
+ *   texto   sai em 200 ms; entra a partir de 300 ms, com 80 ms entre os itens
+ */
+:root {
+  --duration-scene: 500ms;
+  --duration-text: 300ms;
+  --text-start: 220ms;
+  --text-gap: 80ms;
+  --text-shift: 10px;
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-scene: cubic-bezier(0.76, 0, 0.24, 1);
+
+  /* Só o print e os textos viram foto. O resto continua vivo e clicável. */
+  view-transition-name: none;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --duration-scene: 700ms;
+    --text-start: 300ms;
+    --text-shift: 16px;
+  }
+}
+
+/* O recorte mantém a viagem por baixo do topo fixo; os cliques passam direto.
+   Em medidas da tela, porque o React encolhe esta camada para 0 x 0. */
+::view-transition {
+  pointer-events: none;
+  clip-path: polygon(
+    0 var(--header-height),
+    100vw var(--header-height),
+    100vw 100vh,
+    0 100vh
+  );
+}
+
+/* A moldura viaja; as duas imagens a preenchem, sem esticar. */
+::view-transition-group(.print) {
+  overflow: clip;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-print);
+  animation-duration: var(--duration-scene);
+  animation-timing-function: var(--ease-scene);
+}
+
+::view-transition-old(.print),
+::view-transition-new(.print) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  mix-blend-mode: normal;
+}
+
+/* A imagem antiga fica inteira embaixo e a nova cobre, rápido, no trecho mais veloz
+   da viagem. Com as duas meio transparentes, os textos dos prints se embaralhavam. */
+::view-transition-old(.print) {
+  animation: none;
+}
+
+::view-transition-new(.print) {
+  animation: fade-in calc(var(--duration-scene) * 0.2) linear
+    calc(var(--duration-scene) * 0.4) both;
+}
+
+/* Texto por cima do print enquanto os dois se cruzam. */
+::view-transition-group(.text-out),
+::view-transition-group(.text-1),
+::view-transition-group(.text-2),
+::view-transition-group(.text-3) {
+  z-index: 1;
+}
+
+::view-transition-old(.text-out) {
+  animation: text-out var(--duration-base) var(--ease-exit) both;
+}
+
+::view-transition-new(.text-1),
+::view-transition-new(.text-2),
+::view-transition-new(.text-3) {
+  animation: text-in var(--duration-text) var(--ease-enter) var(--text-start) both;
+}
+
+::view-transition-new(.text-2) {
+  animation-delay: calc(var(--text-start) + var(--text-gap));
+}
+
+::view-transition-new(.text-3) {
+  animation-delay: calc(var(--text-start) + var(--text-gap) * 2);
+}
+
+/* Fila de celulares: a entrada está em celular/page.module.css. */
+::view-transition-old(.phones-out) {
+  animation: fade-out 150ms var(--ease-exit) both;
+}
+
+@keyframes text-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes text-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--text-shift));
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Movimento reduzido: nada viaja, só esmaece. As classes se repetem aqui porque
+   um seletor (*) perderia para as regras de cima. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.print) {
+    animation: none;
+  }
+
+  ::view-transition-old(.print),
+  ::view-transition-old(.text-out),
+  ::view-transition-old(.phones-out) {
+    animation: fade-out 200ms linear both;
+  }
+
+  ::view-transition-new(.print),
+  ::view-transition-new(.text-1),
+  ::view-transition-new(.text-2),
+  ::view-transition-new(.text-3) {
+    animation: fade-in 200ms linear both;
+  }
+}

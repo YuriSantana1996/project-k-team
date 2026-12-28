@@ -1,0 +1,83 @@
+/* Celular: fila que vai até as bordas da tela e desliza com encaixe. */
+.phones {
+  --phone-height: 494px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  align-self: stretch;
+  margin: 0 calc(-1 * var(--lp-side));
+  padding: var(--space-2) var(--lp-side) var(--space-6);
+  overflow-x: auto;
+  scroll-padding-inline: var(--lp-side);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.phones > li {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+.screen {
+  width: auto;
+  height: var(--phone-height);
+  aspect-ratio: 720 / 1480;
+}
+
+.side {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-print);
+}
+
+/* Entrada só ao chegar por um link: o botão Voltar mostra a página pronta. */
+:global(:root[data-navigated="link"]) .left,
+:global(:root[data-navigated="link"]) .right {
+  animation: phoneIn 250ms var(--ease-enter) 250ms both;
+}
+
+/* Os três lado a lado, com o principal no centro e maior. */
+@media (min-width: 768px) {
+  .phones {
+    /* Altura que sobra depois do topo, do texto e do rodapé, sem passar da largura. */
+    --phone-height: clamp(400px, 100svh - 440px, min(600px, 76vw - 112px));
+    justify-content: center;
+    gap: var(--space-6);
+    margin: auto 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .left {
+    --from: 60%;
+    order: -1;
+  }
+
+  .right {
+    --from: -60%;
+  }
+
+  /* Saem de trás do principal, que nessa hora ainda está chegando. */
+  :global(:root[data-navigated="link"]) .left,
+  :global(:root[data-navigated="link"]) .right {
+    animation: phoneIn 400ms var(--ease-enter) 450ms both;
+  }
+
+  .side {
+    height: calc(var(--phone-height) * 0.84);
+  }
+}
+
+@keyframes phoneIn {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 0));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(:root[data-navigated="link"]) .left,
+  :global(:root[data-navigated="link"]) .right {
+    animation: none;
+  }
+}

@@ -1,0 +1,14 @@
+.print {
+  flex: none;
+  width: 100%;
+  max-width: 960px;
+  margin-block: var(--space-4) auto;
+  aspect-ratio: 1;
+}
+
+@media (min-width: 768px) {
+  .print {
+    margin-block: auto;
+    aspect-ratio: 2560 / 992;
+  }
+}

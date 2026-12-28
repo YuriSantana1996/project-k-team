@@ -1,69 +1,101 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NAV_LINKS } from "@/lib/landing/links";
 import { GITHUB_URL } from "@/lib/site";
-import LandingPage, { metadata } from "./page";
+import CardPage from "./conheca/card/page";
+import PhonePage from "./conheca/celular/page";
+import DetailsPage from "./conheca/detalhes/page";
+import BoardsPage from "./conheca/quadros/page";
+import SiteLayout from "./layout";
+import HomePage, { metadata } from "./page";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/conheca/card",
+  useRouter: () => ({ push: vi.fn() }),
+}));
 // O Vite entrega o endereço do PNG; o Next entrega também o tamanho.
 vi.mock("@/components/ui/Brand/logo.png", () => ({
   default: { src: "/logo.png", width: 48, height: 48 },
 }));
 
-describe("landing", () => {
+const PAGES = [
+  ["home", HomePage, "Saiba em que pé está cada projeto", 1],
+  ["card", CardPage, "Tudo sobre a tarefa fica no card", 1],
+  ["quadros", BoardsPage, "Um quadro para cada projeto", 1],
+  ["celular", PhonePage, "No celular, deslize entre as colunas", 3],
+  ["detalhes", DetailsPage, "Feito para não atrapalhar", 1],
+];
+
+describe.each(PAGES)("landing: %s", (_, Page, title, prints) => {
   beforeEach(() => {
-    render(<LandingPage />);
+    render(<Page />);
   });
 
-  it("tem um só h1 e as seções em ordem", () => {
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getAllByRole("heading", { level: 2 }).map((title) => title.textContent)).toEqual([
-      "Tudo sobre a tarefa fica no card",
-      "Um quadro para cada projeto",
-      "No celular, deslize entre as colunas",
-      "Feito para não atrapalhar",
-      "Conheça o código do projeto",
-    ]);
+  it("tem um só h1", () => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(title);
   });
 
-  it("só o Abrir leva ao login", () => {
-    const toLogin = screen.getAllByRole("link").filter((a) => a.getAttribute("href") === "/login");
-
-    expect(toLogin).toHaveLength(1);
-    expect(toLogin[0]).toHaveAccessibleName("Abrir o K-TEAM");
+  it("todo print tem descrição e tamanho", () => {
+    const images = screen.getAllByRole("img");
+    expect(images).toHaveLength(prints);
+    images.forEach((image) => {
+      expect(image).toHaveAccessibleName();
+      expect(image).toHaveAttribute("width");
+      expect(image).toHaveAttribute("height");
+    });
   });
 
-  it("os outros links ficam na página ou vão ao GitHub", () => {
-    const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
-    const others = hrefs.filter((href) => !["/login", "/", GITHUB_URL].includes(href));
+  it("não sobrou texto entre colchetes nem menção à demonstração", () => {
+    const text = [...document.body.querySelectorAll("h1, h2, p, dt, dd, a, button")]
+      .map((element) => element.textContent)
+      .join(" ");
+    expect(text).not.toMatch(/\[|\]|demonstração/i);
+  });
+});
 
-    expect(others.every((href) => href.startsWith("#"))).toBe(true);
-    others.forEach((href) => expect(document.querySelector(href)).toBeInTheDocument());
-    expect(hrefs.filter((href) => href === GITHUB_URL)).toHaveLength(2);
+it("a página de detalhes lista os quatro itens", () => {
+  render(<DetailsPage />);
+  expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual([
+    "Salva sozinho",
+    "Dá para desfazer",
+    "Atraso à vista",
+    "Funciona pelo teclado",
+  ]);
+});
+
+describe("topo e rodapé", () => {
+  beforeEach(() => {
+    render(<SiteLayout>conteúdo</SiteLayout>);
   });
 
   it("o primeiro item do Tab pula para o conteúdo", () => {
     expect(screen.getAllByRole("link")[0]).toHaveAccessibleName("Pular para o conteúdo");
   });
 
-  it("todo print tem descrição e tamanho, e só o da abertura tem prioridade", () => {
-    const prints = within(screen.getByRole("main")).getAllByRole("img");
+  it("só o Abrir leva ao app; o resto fica na landing ou vai ao GitHub", () => {
+    const toLogin = screen.getAllByRole("link").filter((a) => a.getAttribute("href") === "/login");
+    expect(toLogin).toHaveLength(1);
+    expect(toLogin[0]).toHaveAccessibleName("Abrir o K-TEAM");
 
-    expect(prints).toHaveLength(8);
-    prints.forEach((img) => {
-      expect(img).toHaveAccessibleName();
-      expect(img).toHaveAttribute("width");
-      expect(img).toHaveAttribute("height");
-    });
-    expect(prints.map((img) => img.getAttribute("loading"))).toEqual([
-      "eager",
-      ...Array(7).fill("lazy"),
-    ]);
+    const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+    const site = ["/", "#conteudo", "/login", GITHUB_URL, ...NAV_LINKS.map(({ href }) => href)];
+    expect(hrefs.filter((href) => !site.includes(href))).toEqual([]);
   });
 
-  it("não sobrou texto entre colchetes nem menção à demonstração", () => {
-    expect(document.body.textContent).not.toMatch(/\[|\]|demonstração/i);
+  it("o menu marca a página atual", () => {
+    expect(screen.getByRole("link", { name: "O card" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Quadros" })).not.toHaveAttribute("aria-current");
   });
 });
 
-it("a landing aparece nos buscadores", () => {
+it("só a home aparece nos buscadores", async () => {
   expect(metadata.robots).toEqual({ index: true, follow: true });
+  const pages = await Promise.all([
+    import("./conheca/card/page"),
+    import("./conheca/quadros/page"),
+    import("./conheca/celular/page"),
+    import("./conheca/detalhes/page"),
+  ]);
+  // Sem `robots` próprio, herdam o noindex do layout raiz.
+  pages.forEach((page) => expect(page.metadata.robots).toBeUndefined());
 });

@@ -1,5 +1,6 @@
 import { unstable_doesMiddlewareMatch as doesProxyMatch } from "next/experimental/testing/server";
 import { describe, expect, it, vi } from "vitest";
+import { NAV_LINKS } from "@/lib/landing/links";
 import nextConfig from "../next.config.mjs";
 import { config } from "./proxy";
 
@@ -8,10 +9,13 @@ vi.mock("@/lib/supabase/proxy", () => ({ updateSession: vi.fn() }));
 const checksSession = (url) => doesProxyMatch({ config, nextConfig: {}, url });
 
 describe("páginas que passam pela checagem de sessão", () => {
-  it.each(["/", "/robots.txt", "/sitemap.xml", "/landing/quadro-360.webp"])(
-    "%s abre sem consultar a sessão",
-    (url) => expect(checksSession(url)).toBe(false),
-  );
+  it.each([
+    "/",
+    "/robots.txt",
+    "/sitemap.xml",
+    "/landing/quadro-360.webp",
+    ...NAV_LINKS.map(({ href }) => href),
+  ])("%s abre sem consultar a sessão", (url) => expect(checksSession(url)).toBe(false));
 
   it.each([
     "/login",
@@ -21,6 +25,9 @@ describe("páginas que passam pela checagem de sessão", () => {
     "/arquivo",
     "/robots.txt/quadros",
     "/sitemap.xml/quadros",
+    "/conhecaquadros",
+    "/quadros/conheca/card",
+    "/arquivo/conheca/",
   ])("%s continua protegida", (url) => expect(checksSession(url)).toBe(true));
 });
 

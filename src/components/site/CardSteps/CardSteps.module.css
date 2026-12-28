@@ -1,0 +1,159 @@
+.layout {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.steps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.heading {
+  font-size: inherit;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font-weight: var(--weight-strong);
+  line-height: 1.4;
+  text-align: start;
+}
+
+.button:hover,
+.button[aria-current] {
+  color: var(--text);
+}
+
+.number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--neutral-soft);
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  transition:
+    background-color var(--duration-base) var(--ease-out),
+    color var(--duration-base) var(--ease-out);
+}
+
+.button[aria-current] .number {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+/* Celular: só o texto do passo atual. Altura de 3 linhas, para o print não pular. */
+.text {
+  display: none;
+  min-height: 4.5em;
+  color: var(--text-muted);
+}
+
+.textActive {
+  display: block;
+}
+
+/* No celular, a altura deixa passo e print juntos na tela ao chegar no fim da página. */
+.print {
+  position: relative;
+  width: 100%;
+  height: clamp(220px, 100svh - 480px, 420px);
+}
+
+/* Arredondada: os prints têm cantos escuros, que apareceriam durante a troca. */
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+
+.active {
+  z-index: 2;
+}
+
+.previous {
+  z-index: 1;
+}
+
+.hidden {
+  visibility: hidden;
+}
+
+.fromBelow {
+  --from: 100%;
+  animation: slideOver 400ms var(--ease-enter);
+}
+
+.fromAbove {
+  --from: -100%;
+  animation: slideOver 400ms var(--ease-enter);
+}
+
+@keyframes slideOver {
+  from {
+    transform: translateY(var(--from));
+  }
+}
+
+/* Tablet: passos lado a lado, com todos os textos, e o print embaixo. */
+@media (min-width: 768px) {
+  .layout {
+    gap: var(--space-6);
+    margin-block: auto;
+  }
+
+  .steps {
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-5);
+  }
+
+  .text {
+    display: block;
+    min-height: 0;
+  }
+
+  .print {
+    height: auto;
+    aspect-ratio: 2016 / 1104;
+  }
+}
+
+/* Computador: passos à esquerda, print à direita. */
+@media (min-width: 1024px) {
+  .layout {
+    grid-template-columns: 304px minmax(0, 752px);
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-7);
+  }
+
+  .steps {
+    grid-template-columns: 1fr;
+  }
+
+  .text {
+    padding-inline-start: calc(28px + var(--space-3));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fromBelow,
+  .fromAbove {
+    animation: none;
+  }
+}
