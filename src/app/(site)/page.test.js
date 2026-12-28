@@ -35,11 +35,13 @@ describe.each(PAGES)("landing: %s", (_, Page, title, prints) => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(title);
   });
 
+  // O quadro da home é HTML com role="img": tem descrição, mas não largura e altura.
   it("todo print tem descrição e tamanho", () => {
     const images = screen.getAllByRole("img");
     expect(images).toHaveLength(prints);
     images.forEach((image) => {
       expect(image).toHaveAccessibleName();
+      if (image.tagName !== "IMG") return;
       expect(image).toHaveAttribute("width");
       expect(image).toHaveAttribute("height");
     });

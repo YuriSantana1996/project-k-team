@@ -1,7 +1,7 @@
+import DemoBoard from "@/components/site/DemoBoard/DemoBoard";
 import Print from "@/components/site/Print/Print";
 import Scene from "@/components/site/Scene/Scene";
 import ButtonLink from "@/components/ui/ButtonLink/ButtonLink";
-import { PRINTS } from "@/lib/landing/prints";
 import { AUTHOR_NAME, GITHUB_URL, SITE_URL } from "@/lib/site";
 import styles from "./page.module.css";
 
@@ -47,7 +47,9 @@ export default function HomePage() {
         lead="O K-TEAM é um kanban pessoal para organizar estudo, vendas e trabalho. Cada tarefa vira um card e anda de coluna em coluna até ser publicada."
         action={<ButtonLink href={GITHUB_URL}>Código no GitHub</ButtonLink>}
       >
-        <Print print={PRINTS.inicio} className={styles.print} />
+        <Print className={styles.print}>
+          <DemoBoard />
+        </Print>
       </Scene>
     </>
   );

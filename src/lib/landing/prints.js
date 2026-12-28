@@ -1,4 +1,4 @@
-// O print de cada página: a versão de computador, a de celular e o espaço que ocupa.
+// O print de cada página de /conheca (a home usa o DemoBoard): a versão de computador, a de celular e o espaço que ocupa.
 const board360 = { src: "/landing/quadro-360.webp", width: 720, height: 1480 };
 const board1280 = { src: "/landing/quadro-1280.webp", width: 2560, height: 1600 };
 const BOARD_ALT =
@@ -28,12 +28,6 @@ export const CARD_PRINTS = {
 };
 
 export const PRINTS = {
-  inicio: {
-    desktop: board1280,
-    mobile: board360,
-    sizes: "(min-width: 1200px) 1120px, 100vw",
-    alt: BOARD_ALT,
-  },
   quadros: {
     desktop: { src: "/landing/quadros-1280.webp", width: 2560, height: 992 },
     mobile: { src: "/landing/quadros-360.webp", width: 720, height: 1480 },

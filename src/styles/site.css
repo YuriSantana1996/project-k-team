@@ -27,6 +27,12 @@
   --text-start: 220ms;
   --text-gap: 80ms;
   --text-shift: 10px;
+
+  /* Quadro da home: o voo do card e os vizinhos que abrem e fecham espaço. */
+  --duration-flight: 900ms;
+  --duration-shift: 400ms;
+  --shift-start: 150ms;
+
   --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --ease-scene: cubic-bezier(0.76, 0, 0.24, 1);
